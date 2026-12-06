@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/saved_recipe.dart';
 import '../widgets/saved_recipe_card.dart';
 import '../theme/app_colors.dart';
+import 'recipe_detail_page.dart';
+import 'edit_saved_recipe_page.dart';
 
 class SavedRecipePage extends StatefulWidget {
   const SavedRecipePage({super.key});
@@ -14,6 +16,7 @@ class SavedRecipePage extends StatefulWidget {
 class _SavedRecipePageState extends State<SavedRecipePage> {
   String _searchQuery = '';
   String _selectedCategory = 'All';
+  SavedRecipe? _selectedRecipe;
 
   final List<String> _categories = [
     'All',
@@ -86,43 +89,27 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   }
 
   Future<void> _editRecipe(SavedRecipe recipe) async {
-  final selected = await showDialog<String>(
-    context: context,
-    builder: (context) {
-      return SimpleDialog(
-        title: const Text('Edit Meal Category'),
-
-        children: _categories
-            .where((category) => category != 'All')
-            .map((category) {
-          return SimpleDialogOption(
-            onPressed: () {
-              Navigator.pop(
-                context,
-                category.toLowerCase(),
-              );
-            },
-            child: Text(category),
-          );
-        }).toList(),
-      );
-    },
-  );
-
-  if (!mounted || selected == null) return;
-
-  final index = _recipes.indexWhere(
-    (item) => item.id == recipe.id,
-  );
-
-  if (index == -1) return;
-
-  setState(() {
-    _recipes[index] = _recipes[index].copyWith(
-      mealCategory: selected,
+    final updatedRecipe = await showDialog<SavedRecipe>(
+      context: context,
+      builder: (context) {
+        return EditSavedRecipePage(
+          recipe: recipe,
+        );
+      },
     );
-  });
-}
+
+    if (!mounted || updatedRecipe == null) return;
+
+    final index = _recipes.indexWhere(
+      (item) => item.id == recipe.id,
+    );
+
+    if (index == -1) return;
+
+    setState(() {
+      _recipes[index] = updatedRecipe;
+    });
+  }
 
  Future<void> _deleteRecipe(SavedRecipe recipe) async {
   final confirmed = await showDialog<bool>(
@@ -165,11 +152,32 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   }
 }
 
-  @override
-  Widget build(BuildContext context) {
-    final filteredRecipes = _filteredRecipes;
+void _openDetail(SavedRecipe recipe) {
+  setState(() {
+    _selectedRecipe = recipe;
+  });
+}
 
-    return Column(
+void _closeDetail() {
+  setState(() {
+    _selectedRecipe = null;
+  });
+}
+
+  @override
+Widget build(BuildContext context) {
+  final selectedRecipe = _selectedRecipe;
+
+  if (selectedRecipe != null) {
+    return RecipeDetailPage(
+      recipe: selectedRecipe,
+      onBack: _closeDetail,
+    );
+  }
+
+  final filteredRecipes = _filteredRecipes;
+
+  return Column(
       children: [
         Container(
           margin: const EdgeInsets.all(12),
@@ -249,18 +257,23 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
                     crossAxisCount: 2,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
-                    childAspectRatio: 230,
+                    childAspectRatio: 0.75,
                   ),
                   itemCount: filteredRecipes.length,
                   itemBuilder: (context, index) {
                     final recipe = filteredRecipes[index];
 
-                    return SavedRecipeCard(
+                    return GestureDetector(
                       key: ValueKey(recipe.id),
-                      recipe: recipe,
-                      onFavorite: () => _toggleFavorite(recipe),
-                      onEdit: () => _editRecipe(recipe),
-                      onDelete: () => _deleteRecipe(recipe),
+
+                      onTap: () => _openDetail(recipe),
+
+                      child: SavedRecipeCard(
+                        recipe: recipe,
+                        onFavorite: () => _toggleFavorite(recipe),
+                        onEdit: () => _editRecipe(recipe),
+                        onDelete: () => _deleteRecipe(recipe),
+                      ),
                     );
                   },
                 ),
