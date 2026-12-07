@@ -87,16 +87,16 @@ class _AppScaffoldState extends State<AppScaffold> {
                       : _selectedIndex == 3
                           ? const MealPlanPage()
                           : _selectedIndex == 4
-                              ? const ProfilePage()
+                              ? const ReviewPage()
                               : _selectedIndex == 5
-                                  ? const ReviewPage()
+                                  ? const ProfilePage()
                                   : Center(
                                       child: Text(
                                         'Halaman ${_pages[_selectedIndex]}',
                                       ),
-                                    )
-              ),
-          ),
+                                    ),
+        ),
+      ),
       
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -115,6 +115,10 @@ class _AppScaffoldState extends State<AppScaffold> {
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: 'Find',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.bookmark_outline),
