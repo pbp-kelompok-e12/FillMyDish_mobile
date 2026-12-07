@@ -36,7 +36,7 @@ class ApiClient {
   Future<String> obtainToken(String username, String password) async {
     try {
       final response = await _client.post(
-        _uri('/api/v1/auth/token/'),
+        _uri('/api/auth/token/'),
         body: {'username': username, 'password': password},
       ).timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
@@ -57,7 +57,7 @@ class ApiClient {
 
   Future<void> logout({required String token}) async {
     final response = await _client.post(
-      _uri('/api/v1/auth/logout/'),
+      _uri('/api/auth/logout/'),
       headers: {'Authorization': 'Token $token'},
     );
     _ensureSuccess(response);
