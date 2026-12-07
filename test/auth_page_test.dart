@@ -20,15 +20,12 @@ void main() {
     expect(find.text('Sign up with Google'), findsOneWidget);
   });
 
-  testWidgets('Google sign-in clearly reports that auth is not connected', (
-    tester,
-  ) async {
+  testWidgets('Google sign-in button is enabled', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: AuthPage()));
 
-    await tester.ensureVisible(find.text('Continue with Google'));
-    await tester.tap(find.text('Continue with Google'));
-    await tester.pump();
-
-    expect(find.text('Authentication is not connected yet.'), findsOneWidget);
+    final googleButton = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Continue with Google'),
+    );
+    expect(googleButton.onPressed, isNotNull);
   });
 }

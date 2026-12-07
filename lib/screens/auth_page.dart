@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/app_scaffold.dart';
@@ -47,6 +48,20 @@ class _AuthPageState extends State<AuthPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Authentication is not connected yet.')),
     );
+  }
+
+  Future<void> _continueWithGoogle() async {
+    final launched = await launchUrl(
+      Uri.parse(
+        'https://musthofa-ridho-fillmydish.pws.cs.ui.ac.id/accounts/google/login/',
+      ),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open Google sign-in.')),
+      );
+    }
   }
 
   void _submit() {
@@ -334,7 +349,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _showAuthUnavailable,
+              onPressed: _continueWithGoogle,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 backgroundColor: Colors.white,
