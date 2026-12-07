@@ -1,3 +1,4 @@
+import 'package:fillmydish_mobile/widgets/auth_guard.dart';
 import 'package:flutter/material.dart';
 import '../screens/home_page.dart';
 import '../screens/saved_recipe_page.dart';
@@ -25,8 +26,13 @@ class _AppScaffoldState extends State<AppScaffold> {
   ];
 
   int _selectedIndex = 0;
+  static const _protectedPages = {1, 2, 3, 4};
 
-  void _openPage(int index) {
+  Future<void> _openPage(int index) async {
+    if(_protectedPages.contains(index)){
+      final ok = await ensureLoggedIn(context);
+      if (!ok || !mounted) return;
+    }
     setState(() {
       _selectedIndex = index;
     });
@@ -115,6 +121,10 @@ class _AppScaffoldState extends State<AppScaffold> {
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: 'Find Recipe',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.bookmark_outline),
