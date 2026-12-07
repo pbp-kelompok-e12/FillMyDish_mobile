@@ -8,6 +8,7 @@ class AuthState extends ChangeNotifier {
   final ApiClient _apiClient;
   String? _token;
 
+  ApiClient get apiClient => _apiClient;
   String? get token => _token;
   bool get isLoggedIn => _token != null;
 

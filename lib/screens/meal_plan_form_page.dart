@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/meal_plan.dart';
+import '../services/auth_state.dart';
+import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
+import 'meal_plan_recipe_selection_page.dart';
 
 class MealPlanFormPage extends StatefulWidget {
   const MealPlanFormPage({super.key});
@@ -23,16 +27,29 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    Navigator.pop(
+    final auth = context.read<AuthState>();
+    final token = auth.token;
+    if (token == null) return;
+
+    final plan = await Navigator.push<MealPlan>(
       context,
-      MealPlan(
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
+      MaterialPageRoute(
+        builder: (_) => MealPlanRecipeSelectionPage(
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          token: token,
+          mealPlanApi: MealPlanApi(auth.apiClient),
+          apiClient: auth.apiClient,
+        ),
       ),
     );
+
+    if (plan != null && mounted) {
+      Navigator.pop(context, plan);
+    }
   }
 
   @override
