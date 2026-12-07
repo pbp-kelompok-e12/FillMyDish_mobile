@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../theme/app_colors.dart';
 import '../widgets/app_scaffold.dart';
+
+const _googleServerClientId =
+    '104840490816-nmpgj6tk43iumdcbbqqav5m9de6rt65o.apps.googleusercontent.com';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -18,6 +21,8 @@ class _AuthPageState extends State<AuthPage> {
   bool _isRegistering = false;
   bool _showPassword = false;
   bool _showConfirmPassword = false;
+  bool _isSigningInWithGoogle = false;
+  Future<void>? _googleSignInInitialization;
 
   @override
   void dispose() {
@@ -51,16 +56,27 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _continueWithGoogle() async {
-    final launched = await launchUrl(
-      Uri.parse(
-        'https://musthofa-ridho-fillmydish.pws.cs.ui.ac.id/accounts/google/login/',
-      ),
-      mode: LaunchMode.externalApplication,
-    );
-    if (!launched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open Google sign-in.')),
+    if (_isSigningInWithGoogle) return;
+    setState(() => _isSigningInWithGoogle = true);
+
+    try {
+      _googleSignInInitialization ??= GoogleSignIn.instance.initialize(
+        serverClientId: _googleServerClientId,
       );
+      await _googleSignInInitialization;
+      await GoogleSignIn.instance.authenticate();
+      if (mounted) _continueAsGuest();
+    } on GoogleSignInException catch (error) {
+      if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
+        final message =
+            error.code == GoogleSignInExceptionCode.clientConfigurationError
+            ? 'Google sign-in configuration is invalid. Check the Android OAuth setup.'
+            : error.description ?? 'Google sign-in failed.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSigningInWithGoogle = false);
     }
   }
 
@@ -349,7 +365,7 @@ class _AuthPageState extends State<AuthPage> {
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _continueWithGoogle,
+              onPressed: _isSigningInWithGoogle ? null : _continueWithGoogle,
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.textPrimary,
                 backgroundColor: Colors.white,
@@ -358,16 +374,26 @@ class _AuthPageState extends State<AuthPage> {
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              icon: const Text(
-                'G',
-                style: TextStyle(
-                  color: Color(0xFF4285F4),
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              icon: _isSigningInWithGoogle
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text(
+                      'G',
+                      style: TextStyle(
+                        color: Color(0xFF4285F4),
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
               label: Text(
-                _isRegistering ? 'Sign up with Google' : 'Continue with Google',
+                _isSigningInWithGoogle
+                    ? 'Connecting...'
+                    : _isRegistering
+                    ? 'Sign up with Google'
+                    : 'Continue with Google',
               ),
             ),
             const SizedBox(height: 8),
