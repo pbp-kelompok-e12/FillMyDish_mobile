@@ -37,6 +37,8 @@ class ApiClient {
   final http.Client _client;
   final String baseUrl;
 
+  void close() => _client.close();
+
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
   Future<LoginResult> obtainToken(String username, String password) {
@@ -96,8 +98,8 @@ class ApiClient {
     await post('/api/auth/logout/', token: token);
   }
 
-  /// Sends an authenticated GET request and returns the successful response.
-  Future<http.Response> get(String path, {required String token}) {
+  /// Sends a GET request and returns the successful response.
+  Future<http.Response> get(String path, {String? token}) {
     return _request(() => _client.get(_uri(path), headers: _headers(token)));
   }
 
@@ -161,9 +163,9 @@ class ApiClient {
     );
   }
 
-  Map<String, String> _headers(String token, {bool hasBody = false}) => {
+  Map<String, String> _headers(String? token, {bool hasBody = false}) => {
     'Accept': 'application/json',
-    'Authorization': 'Token $token',
+    if (token != null) 'Authorization': 'Token $token',
     if (hasBody) 'Content-Type': 'application/json',
   };
 
