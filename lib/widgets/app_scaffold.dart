@@ -1,4 +1,6 @@
+import 'package:fillmydish_mobile/widgets/auth_guard.dart';
 import 'package:flutter/material.dart';
+
 import '../screens/home_page.dart';
 import '../screens/saved_recipe_page.dart';
 import '../screens/meal_plan_page.dart';
@@ -25,8 +27,13 @@ class _AppScaffoldState extends State<AppScaffold> {
   ];
 
   int _selectedIndex = 0;
+  static const _protectedPages = {1, 2, 3, 4};
 
-  void _openPage(int index) {
+  Future<void> _openPage(int index) async {
+    if (_protectedPages.contains(index)) {
+      final ok = await ensureLoggedIn(context);
+      if (!ok || !mounted) return;
+    }
     setState(() {
       _selectedIndex = index;
     });
@@ -36,68 +43,64 @@ class _AppScaffoldState extends State<AppScaffold> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: _selectedIndex == 2
-        ? null
-        : AppBar(
-          backgroundColor: AppColors.primary2,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          centerTitle: false,
-          automaticallyImplyLeading: false,
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.primary2,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              centerTitle: false,
+              automaticallyImplyLeading: false,
 
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'FillMyDish',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.normal,
-                ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'FillMyDish',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                  Text(
+                    _pages[_selectedIndex],
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                _pages[_selectedIndex],
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          toolbarHeight: 80,
-        ),
-      
+              toolbarHeight: 80,
+            ),
+
       body: SafeArea(
         child: Container(
           width: double.infinity,
           height: double.infinity,
           decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/bg.png'),
-            fit: BoxFit.none,
-            repeat: ImageRepeat.repeat,
-            alignment: Alignment.topLeft,
+            image: DecorationImage(
+              image: AssetImage('assets/images/bg.png'),
+              fit: BoxFit.none,
+              repeat: ImageRepeat.repeat,
+              alignment: Alignment.topLeft,
+            ),
           ),
-        ),
           child: _selectedIndex == 0
               ? HomePage(onFindRecipe: () => _openPage(1))
               : _selectedIndex == 1
-                  ? const InputPage()
-                  : _selectedIndex == 2
-                      ? const SavedRecipePage()
-                      : _selectedIndex == 3
-                          ? const MealPlanPage()
-                          : _selectedIndex == 4
-                              ? const ProfilePage()
-                              : _selectedIndex == 5
-                                  ? const ReviewPage()
-                                  : Center(
-                                      child: Text(
-                                        'Halaman ${_pages[_selectedIndex]}',
-                                      ),
-                                    )
-              ),
-          ),
-      
+              ? const InputPage()
+              : _selectedIndex == 2
+              ? const SavedRecipePage()
+              : _selectedIndex == 3
+              ? const MealPlanPage()
+              : _selectedIndex == 4
+              ? const ReviewPage()
+              : _selectedIndex == 5
+              ? const ProfilePage()
+              : Center(child: Text('Halaman ${_pages[_selectedIndex]}')),
+        ),
+      ),
+
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppColors.primary1,
@@ -117,6 +120,10 @@ class _AppScaffoldState extends State<AppScaffold> {
             label: 'Home',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.search),
+            label: 'Find Recipe',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.bookmark_outline),
             label: 'Saved',
           ),
@@ -132,7 +139,6 @@ class _AppScaffoldState extends State<AppScaffold> {
             icon: Icon(Icons.person_outline),
             label: 'Profile',
           ),
-          
         ],
       ),
     );
