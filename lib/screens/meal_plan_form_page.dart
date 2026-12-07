@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/meal_plan.dart';
+import '../services/api_client.dart';
 import '../services/auth_state.dart';
 import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
 import 'meal_plan_recipe_selection_page.dart';
 
 class MealPlanFormPage extends StatefulWidget {
-  const MealPlanFormPage({super.key});
+  const MealPlanFormPage({super.key, this.plan});
+
+  final MealPlan? plan;
 
   @override
   State<MealPlanFormPage> createState() => _MealPlanFormPageState();
@@ -17,8 +20,20 @@ class MealPlanFormPage extends StatefulWidget {
 class _MealPlanFormPageState extends State<MealPlanFormPage> {
   static const _inputColor = Color(0xFFFFF8C9);
   final _formKey = GlobalKey<FormState>();
-  final _titleController = TextEditingController();
-  final _descriptionController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _descriptionController;
+  bool _isSaving = false;
+
+  bool get _isEditing => widget.plan != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.plan?.title ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.plan?.description ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -28,27 +43,57 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving || !_formKey.currentState!.validate()) return;
 
     final auth = context.read<AuthState>();
     final token = auth.token;
     if (token == null) return;
 
-    final plan = await Navigator.push<MealPlan>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MealPlanRecipeSelectionPage(
+    setState(() => _isSaving = true);
+    try {
+      if (_isEditing) {
+        final existingPlan = widget.plan!;
+        final updatedPlan = await MealPlanApi(
+          auth.apiClient,
+        ).updateMealPlan(
+          id: existingPlan.id!,
           title: _titleController.text.trim(),
           description: _descriptionController.text.trim(),
           token: token,
-          mealPlanApi: MealPlanApi(auth.apiClient),
-          apiClient: auth.apiClient,
-        ),
-      ),
-    );
+        );
+        if (mounted) Navigator.pop(context, updatedPlan);
+        return;
+      }
 
-    if (plan != null && mounted) {
-      Navigator.pop(context, plan);
+      final plan = await Navigator.push<MealPlan>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MealPlanRecipeSelectionPage(
+            title: _titleController.text.trim(),
+            description: _descriptionController.text.trim(),
+            token: token,
+            mealPlanApi: MealPlanApi(auth.apiClient),
+            apiClient: auth.apiClient,
+          ),
+        ),
+      );
+
+      if (plan != null && mounted) {
+        Navigator.pop(context, plan);
+      } else if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is ApiException
+          ? error.message
+          : error is NetworkException
+          ? error.message
+          : 'Could not save this meal plan.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+      setState(() => _isSaving = false);
     }
   }
 
@@ -59,7 +104,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       appBar: AppBar(
         backgroundColor: AppColors.primary2,
         foregroundColor: Colors.white,
-        title: const Text('Meal Plan'),
+        title: Text(_isEditing ? 'Edit Meal Plan' : 'Meal Plan'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -131,7 +176,9 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           TextButton(
-                            onPressed: () => Navigator.pop(context),
+                            onPressed: _isSaving
+                                ? null
+                                : () => Navigator.pop(context),
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primary1,
                             ),
@@ -139,12 +186,20 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
                           ),
                           const SizedBox(width: 8),
                           FilledButton(
-                            onPressed: _submit,
+                            onPressed: _isSaving ? null : _submit,
                             style: FilledButton.styleFrom(
                               backgroundColor: AppColors.primary1,
                               foregroundColor: Colors.white,
                             ),
-                            child: const Text('Add'),
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(_isEditing ? 'Save' : 'Add'),
                           ),
                         ],
                       ),

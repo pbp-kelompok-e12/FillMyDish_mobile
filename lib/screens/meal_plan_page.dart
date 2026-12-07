@@ -139,8 +139,19 @@ class _MealPlanPageState extends State<MealPlanPage> {
 
   void _openPlan(MealPlan plan) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => MealPlanDetailPage(plan: plan)),
+      MaterialPageRoute(
+        builder: (_) => MealPlanDetailPage(
+          plan: plan,
+          onPlanUpdated: _updatePlan,
+        ),
+      ),
     );
+  }
+
+  void _updatePlan(MealPlan updatedPlan) {
+    final index = _plans.indexWhere((plan) => plan.id == updatedPlan.id);
+    if (index == -1) return;
+    setState(() => _plans[index] = updatedPlan);
   }
 
   @override

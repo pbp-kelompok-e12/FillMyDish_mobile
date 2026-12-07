@@ -1,12 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/meal_plan.dart';
 import '../theme/app_colors.dart';
+import 'meal_plan_form_page.dart';
 
-class MealPlanDetailPage extends StatelessWidget {
-  const MealPlanDetailPage({super.key, required this.plan});
+class MealPlanDetailPage extends StatefulWidget {
+  const MealPlanDetailPage({
+    super.key,
+    required this.plan,
+    this.onPlanUpdated,
+  });
 
   final MealPlan plan;
+  final ValueChanged<MealPlan>? onPlanUpdated;
+
+  @override
+  State<MealPlanDetailPage> createState() => _MealPlanDetailPageState();
+}
+
+class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
+  late MealPlan _plan;
+
+  @override
+  void initState() {
+    super.initState();
+    _plan = widget.plan;
+  }
+
+  Future<void> _editPlan() async {
+    final updatedPlan = await Navigator.of(context).push<MealPlan>(
+      MaterialPageRoute(builder: (_) => MealPlanFormPage(plan: _plan)),
+    );
+
+    if (updatedPlan == null || !mounted) return;
+    setState(() => _plan = updatedPlan);
+    widget.onPlanUpdated?.call(updatedPlan);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +73,7 @@ class MealPlanDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  plan.title,
+                  _plan.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         color: AppColors.primary1,
                         fontWeight: FontWeight.bold,
@@ -51,12 +81,23 @@ class MealPlanDetailPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  plan.description.isEmpty ? 'Description' : plan.description,
+                  _plan.description.isEmpty ? 'Description' : _plan.description,
                   style: const TextStyle(color: AppColors.textSecondary),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _editPlan,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit Your Plan'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textPrimary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 20),
                 Expanded(
-                  child: plan.items.isEmpty
+                  child: _plan.items.isEmpty
                       ? _buildEmptyMealList(context)
                       : _buildMealGrid(),
                 ),
@@ -91,7 +132,7 @@ class MealPlanDetailPage extends StatelessWidget {
 
   Widget _buildMealGrid() {
     return GridView.builder(
-      itemCount: plan.items.length,
+      itemCount: _plan.items.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 14,
@@ -99,7 +140,7 @@ class MealPlanDetailPage extends StatelessWidget {
         childAspectRatio: 0.72,
       ),
       itemBuilder: (context, index) => _MealPlanRecipeCard(
-        recipe: plan.items[index].recipe,
+        recipe: _plan.items[index].recipe,
       ),
     );
   }
