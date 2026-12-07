@@ -67,11 +67,12 @@ class _AuthPageState extends State<AuthPage> {
       await GoogleSignIn.instance.authenticate();
       if (mounted) _continueAsGuest();
     } on GoogleSignInException catch (error) {
-      if (error.code != GoogleSignInExceptionCode.canceled && mounted) {
-        final message =
-            error.code == GoogleSignInExceptionCode.clientConfigurationError
-            ? 'Google sign-in configuration is invalid. Check the Android OAuth setup.'
-            : error.description ?? 'Google sign-in failed.';
+      if (mounted) {
+        final message = switch (error.code) {
+          GoogleSignInExceptionCode.canceled => 'Google sign-in was canceled. If you selected an account, check the Android OAuth package and SHA-1 settings.',
+          GoogleSignInExceptionCode.clientConfigurationError => 'Google sign-in configuration is invalid. Check the Android OAuth setup.',
+          _ => error.description ?? 'Google sign-in failed.',
+        };
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
