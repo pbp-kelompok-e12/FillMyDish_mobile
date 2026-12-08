@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:provider/provider.dart';
 
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_scaffold.dart';
 
@@ -16,6 +19,7 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isRegistering = false;
@@ -26,6 +30,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -81,16 +86,56 @@ class _AuthPageState extends State<AuthPage> {
     }
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
+  Future<void> _submit() async {
+    if (_isRegistering) {
       _showAuthUnavailable();
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    try {
+      await context.read<AuthState>().login(
+            _usernameController.text.trim(),
+            _passwordController.text,
+          );
+      if (!mounted) return;
+
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) {
+        navigator.pop(true);
+      } else {
+        _continueAsGuest();
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.statusCode == 400 || error.statusCode == 401
+                  ? 'Unable to log in with the provided credentials.'
+                  : 'Server error (${error.statusCode}). Please try again later.',
+            ),
+          ),
+        );
+      }
+    } on NetworkException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.message)),
+        );
+      }
     }
   }
 
   void _continueAsGuest() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const AppScaffold()),
-    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(false);
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const AppScaffold()),
+      );
+    }
   }
 
   Widget _buildField({
@@ -270,6 +315,7 @@ class _AuthPageState extends State<AuthPage> {
               label: 'Username',
               hint: 'Enter Your Username',
               keyName: 'auth_username',
+              controller: _usernameController,
               autofillHints: const [AutofillHints.username],
               validator: (value) => _requiredValidator(value, 'Username'),
             ),
