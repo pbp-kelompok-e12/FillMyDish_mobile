@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
-
+import './results_loader.dart';
 /// Colors taken from the web finder card (input.css).
 class _FinderColors {
   static const Color label = Color(0xFF5C4B00);
@@ -83,11 +83,8 @@ class _FieldGroup {
 /// Find Recipe screen. Embedded in AppScaffold, so it has no Scaffold or
 /// AppBar of its own.
 class InputPage extends StatefulWidget {
-  const InputPage({super.key, this.onSearch});
+  const InputPage({super.key});
 
-  /// Called after the user taps Confirm in the popup. The app has no results
-  /// screen yet, so when this is null a short message is shown instead.
-  final ValueChanged<RecipeSearchQuery>? onSearch;
 
   @override
   State<InputPage> createState() => _InputPageState();
@@ -189,16 +186,21 @@ class _InputPageState extends State<InputPage> {
       tools: tools,
     );
 
-    if (widget.onSearch != null) {
-      widget.onSearch!(query);
-    } else {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(content: Text('Recipe search is not connected yet.')),
-        );
-    }
+    // TODO(connect 4/8): the search starts here. The user confirmed the
+    // popup and `query` holds the three lists. Replace this whole if/else
+    // with a push to the results flow (see TODO 5/8 in results_page.dart):
+    //
+    //   Navigator.of(context).push(MaterialPageRoute(
+    //     builder: (_) => ResultsLoader(query: query),
+    //   ));
+    //
+    // Then delete the `onSearch` parameter and its doc comment above, since
+    // nothing needs to be passed in any more. (Add the import for the loader.)
+    Navigator.of(context).push(MaterialPageRoute(
+         builder: (_) => ResultsLoader(query: query),
+       ));
   }
+  
 
   @override
   Widget build(BuildContext context) {
