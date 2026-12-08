@@ -15,6 +15,8 @@ class MealPlanRecipeSelectionPage extends StatefulWidget {
     required this.token,
     required this.mealPlanApi,
     required this.apiClient,
+    this.existingPlan,
+    this.initialSelectedRecipeIds = const [],
   });
 
   final String title;
@@ -22,6 +24,8 @@ class MealPlanRecipeSelectionPage extends StatefulWidget {
   final String token;
   final MealPlanApi mealPlanApi;
   final ApiClient apiClient;
+  final MealPlan? existingPlan;
+  final List<int> initialSelectedRecipeIds;
 
   @override
   State<MealPlanRecipeSelectionPage> createState() =>
@@ -39,6 +43,7 @@ class _MealPlanRecipeSelectionPageState
   @override
   void initState() {
     super.initState();
+    _selectedRecipeIds.addAll(widget.initialSelectedRecipeIds);
     _loadRecipes();
   }
 
@@ -57,9 +62,8 @@ class _MealPlanRecipeSelectionPageState
       setState(() {
         _recipes = recipes
             .map(
-              (recipe) => _SavedRecipeOption.fromJson(
-                recipe as Map<String, dynamic>,
-              ),
+              (recipe) =>
+                  _SavedRecipeOption.fromJson(recipe as Map<String, dynamic>),
             )
             .toList();
         _isLoading = false;
@@ -75,21 +79,32 @@ class _MealPlanRecipeSelectionPageState
   }
 
   Future<void> _savePlan() async {
-    if (_selectedRecipeIds.isEmpty || _isSaving) return;
+    if (_isSaving ||
+        (widget.existingPlan == null && _selectedRecipeIds.isEmpty)) {
+      return;
+    }
     setState(() => _isSaving = true);
     try {
-      final plan = await widget.mealPlanApi.createMealPlan(
-        title: widget.title,
-        description: widget.description,
-        recipeIds: _selectedRecipeIds.toList(),
-        token: widget.token,
-      );
+      final existingPlan = widget.existingPlan;
+      final plan = existingPlan == null
+          ? await widget.mealPlanApi.createMealPlan(
+              title: widget.title,
+              description: widget.description,
+              recipeIds: _selectedRecipeIds.toList(),
+              token: widget.token,
+            )
+          : await widget.mealPlanApi.updateMealPlan(
+              id: existingPlan.id!,
+              title: widget.title,
+              description: widget.description,
+              recipeIds: _selectedRecipeIds.toList(),
+              token: widget.token,
+            );
       if (mounted) Navigator.pop(context, plan);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_errorText(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_errorText(error))));
       setState(() => _isSaving = false);
     }
   }
@@ -107,15 +122,20 @@ class _MealPlanRecipeSelectionPageState
       appBar: AppBar(
         backgroundColor: AppColors.primary2,
         foregroundColor: Colors.white,
-        title: const Text('Add Recipes to Meal Plan'),
+        title: Text(
+          widget.existingPlan == null
+              ? 'Add Recipes to Meal Plan'
+              : 'Edit Meal List',
+        ),
       ),
-      body: SafeArea(
-        child: _buildBody(),
-      ),
+      body: SafeArea(child: _buildBody()),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: FilledButton(
-          onPressed: _selectedRecipeIds.isEmpty || _isSaving || _isLoading
+          onPressed:
+              (widget.existingPlan == null && _selectedRecipeIds.isEmpty) ||
+                  _isSaving ||
+                  _isLoading
               ? null
               : _savePlan,
           style: FilledButton.styleFrom(
@@ -129,7 +149,11 @@ class _MealPlanRecipeSelectionPageState
                   height: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : Text('Save Meal Plan (${_selectedRecipeIds.length})'),
+              : Text(
+                  widget.existingPlan == null
+                      ? 'Save Meal Plan (${_selectedRecipeIds.length})'
+                      : 'Save Changes (${_selectedRecipeIds.length})',
+                ),
         ),
       ),
     );
@@ -153,11 +177,13 @@ class _MealPlanRecipeSelectionPageState
       );
     }
     if (_recipes.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'You have no saved recipes yet. Save a recipe first, then come back to create this meal plan.',
+            widget.existingPlan == null
+                ? 'You have no saved recipes yet. Save a recipe first, then come back to create this meal plan.'
+                : 'You have no saved recipes available to add.',
             textAlign: TextAlign.center,
           ),
         ),

@@ -7,13 +7,10 @@ import '../services/auth_state.dart';
 import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
 import 'meal_plan_form_page.dart';
+import 'meal_plan_recipe_selection_page.dart';
 
 class MealPlanDetailPage extends StatefulWidget {
-  const MealPlanDetailPage({
-    super.key,
-    required this.plan,
-    this.onPlanUpdated,
-  });
+  const MealPlanDetailPage({super.key, required this.plan, this.onPlanUpdated});
 
   final MealPlan plan;
   final ValueChanged<MealPlan>? onPlanUpdated;
@@ -25,6 +22,7 @@ class MealPlanDetailPage extends StatefulWidget {
 class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   late MealPlan _plan;
   late final MealPlanApi _mealPlanApi;
+  late final ApiClient _apiClient;
   String? _token;
   bool _isLoading = true;
   String? _errorMessage;
@@ -34,7 +32,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     super.initState();
     _plan = widget.plan;
     final auth = context.read<AuthState>();
-    _mealPlanApi = MealPlanApi(auth.apiClient);
+    _apiClient = auth.apiClient;
+    _mealPlanApi = MealPlanApi(_apiClient);
     _token = auth.token;
     _loadPlan();
   }
@@ -87,6 +86,31 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     widget.onPlanUpdated?.call(updatedPlan);
   }
 
+  Future<void> _editMeals() async {
+    final token = _token;
+    if (token == null) return;
+
+    final updatedPlan = await Navigator.of(context).push<MealPlan>(
+      MaterialPageRoute(
+        builder: (_) => MealPlanRecipeSelectionPage(
+          title: _plan.title,
+          description: _plan.description,
+          token: token,
+          mealPlanApi: _mealPlanApi,
+          apiClient: _apiClient,
+          existingPlan: _plan,
+          initialSelectedRecipeIds: _plan.items
+              .map((item) => item.recipe.id)
+              .toList(),
+        ),
+      ),
+    );
+
+    if (updatedPlan == null || !mounted) return;
+    setState(() => _plan = updatedPlan);
+    widget.onPlanUpdated?.call(updatedPlan);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,50 +137,64 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
               : _errorMessage != null
               ? _buildErrorState()
               : Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Your Meal Plan',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: const Color(0xFF8A2C25),
-                        fontWeight: FontWeight.w900,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Meal Plan',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              color: const Color(0xFF8A2C25),
+                              fontWeight: FontWeight.w900,
+                            ),
                       ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  _plan.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.primary1,
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(height: 12),
+                      Text(
+                        _plan.title,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.primary1,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _plan.description.isEmpty ? 'Description' : _plan.description,
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: _editPlan,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit Your Plan'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _plan.description.isEmpty
+                            ? 'Description'
+                            : _plan.description,
+                        style: const TextStyle(color: AppColors.textSecondary),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _editPlan,
+                          icon: const Icon(Icons.edit_outlined),
+                          label: const Text('Edit Your Plan'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _editMeals,
+                          icon: const Icon(Icons.restaurant_menu),
+                          label: const Text('Edit Meal List'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Expanded(
+                        child: _plan.items.isEmpty
+                            ? _buildEmptyMealList(context)
+                            : _buildMealGrid(),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                Expanded(
-                  child: _plan.items.isEmpty
-                      ? _buildEmptyMealList(context)
-                      : _buildMealGrid(),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -190,10 +228,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         child: Text(
           'There are no meals in this plan yet.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -208,9 +244,8 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         mainAxisSpacing: 14,
         childAspectRatio: 0.72,
       ),
-      itemBuilder: (context, index) => _MealPlanRecipeCard(
-        recipe: _plan.items[index].recipe,
-      ),
+      itemBuilder: (context, index) =>
+          _MealPlanRecipeCard(recipe: _plan.items[index].recipe),
     );
   }
 }
