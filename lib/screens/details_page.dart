@@ -135,6 +135,7 @@ class RecipeDetailPage extends StatelessWidget {
               ? null
               : Image.network(
                   r.image,
+                  webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                   fit: BoxFit.cover,
                   width: double.infinity,
                   height: double.infinity,
