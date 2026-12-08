@@ -73,7 +73,6 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             description: _descriptionController.text.trim(),
             token: token,
             mealPlanApi: MealPlanApi(auth.apiClient),
-            apiClient: auth.apiClient,
           ),
         ),
       );

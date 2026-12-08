@@ -97,7 +97,6 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           description: _plan.description,
           token: token,
           mealPlanApi: _mealPlanApi,
-          apiClient: _apiClient,
           existingPlan: _plan,
           initialSelectedRecipeIds: _plan.items
               .map((item) => item.recipe.id)

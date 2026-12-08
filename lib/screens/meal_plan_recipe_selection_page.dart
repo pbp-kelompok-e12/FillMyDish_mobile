@@ -1,10 +1,12 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/meal_plan.dart';
+import '../models/saved_recipe.dart';
 import '../services/api_client.dart';
+import '../services/auth_state.dart';
 import '../services/meal_plan_api.dart';
+import '../services/saved_recipe_service.dart';
 import '../theme/app_colors.dart';
 
 class MealPlanRecipeSelectionPage extends StatefulWidget {
@@ -14,7 +16,6 @@ class MealPlanRecipeSelectionPage extends StatefulWidget {
     required this.description,
     required this.token,
     required this.mealPlanApi,
-    required this.apiClient,
     this.existingPlan,
     this.initialSelectedRecipeIds = const [],
   });
@@ -23,7 +24,6 @@ class MealPlanRecipeSelectionPage extends StatefulWidget {
   final String description;
   final String token;
   final MealPlanApi mealPlanApi;
-  final ApiClient apiClient;
   final MealPlan? existingPlan;
   final List<int> initialSelectedRecipeIds;
 
@@ -34,7 +34,7 @@ class MealPlanRecipeSelectionPage extends StatefulWidget {
 
 class _MealPlanRecipeSelectionPageState
     extends State<MealPlanRecipeSelectionPage> {
-  List<_SavedRecipeOption> _recipes = [];
+  List<SavedRecipe> _recipes = [];
   final Set<int> _selectedRecipeIds = {};
   bool _isLoading = true;
   bool _isSaving = false;
@@ -53,19 +53,12 @@ class _MealPlanRecipeSelectionPageState
       _errorMessage = null;
     });
     try {
-      final response = await widget.apiClient.get(
-        '/api/saved-recipes/',
-        token: widget.token,
-      );
-      final recipes = jsonDecode(response.body) as List<dynamic>;
+      final recipes = await SavedRecipeService(
+        context.read<AuthState>(),
+      ).list();
       if (!mounted) return;
       setState(() {
-        _recipes = recipes
-            .map(
-              (recipe) =>
-                  _SavedRecipeOption.fromJson(recipe as Map<String, dynamic>),
-            )
-            .toList();
+        _recipes = recipes;
         _isLoading = false;
         _errorMessage = null;
       });
@@ -271,32 +264,6 @@ class _MealPlanRecipeSelectionPageState
           ),
         );
       },
-    );
-  }
-}
-
-class _SavedRecipeOption {
-  const _SavedRecipeOption({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.imageUrl,
-    required this.mealCategory,
-  });
-
-  final int id;
-  final String name;
-  final String description;
-  final String imageUrl;
-  final String mealCategory;
-
-  factory _SavedRecipeOption.fromJson(Map<String, dynamic> json) {
-    return _SavedRecipeOption(
-      id: json['id'] as int,
-      name: json['name'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      imageUrl: json['image_url'] as String? ?? '',
-      mealCategory: json['meal_category'] as String? ?? 'uncategorized',
     );
   }
 }
