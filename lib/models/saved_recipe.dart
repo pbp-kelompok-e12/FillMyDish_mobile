@@ -1,10 +1,19 @@
 class SavedRecipe {
+  static const categories = {
+    'breakfast': 'Breakfast',
+    'lunch': 'Lunch',
+    'dinner': 'Dinner',
+    'snack': 'Snack',
+    'uncategorized': 'Uncategorized',
+  };
+
   final int id;
   final String name;
   final String description;
   final String imageUrl;
   final String mealCategory;
   final bool isFavorite;
+  final List<Map<String, dynamic>> steps;
 
   const SavedRecipe({
     required this.id,
@@ -13,11 +22,12 @@ class SavedRecipe {
     required this.imageUrl,
     required this.mealCategory,
     required this.isFavorite,
+    this.steps = const [],
   });
-  
+
   SavedRecipe copyWith({
-  bool? isFavorite,
-  String? mealCategory,
+    bool? isFavorite,
+    String? mealCategory,
   }) {
     return SavedRecipe(
       id: id,
@@ -26,19 +36,26 @@ class SavedRecipe {
       imageUrl: imageUrl,
       mealCategory: mealCategory ?? this.mealCategory,
       isFavorite: isFavorite ?? this.isFavorite,
-    );
-  }
-  
-  factory SavedRecipe.fromJson(Map<String, dynamic> json) {
-    return SavedRecipe(
-      id: json['id'],
-      name: json['name'] ?? '',
-      description: json['description'] ?? '',
-      imageUrl: json['image_url'] ?? '',
-      mealCategory: json['meal_category'] ?? 'uncategorized',
-      isFavorite: json['is_favorite'] ?? false,
+      steps: steps,
     );
   }
 
+  String get categoryLabel => categories[mealCategory] ?? mealCategory;
+
+  factory SavedRecipe.fromJson(Map<String, dynamic> json) {
+    return SavedRecipe(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      description: json['description'] as String? ?? '',
+      imageUrl: json['image_url'] as String? ?? '',
+      mealCategory: json['meal_category'] as String? ?? 'uncategorized',
+      isFavorite: json['is_favorite'] as bool? ?? false,
+      steps: (json['steps'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList(),
+    );
+  }
   
 }
+
+

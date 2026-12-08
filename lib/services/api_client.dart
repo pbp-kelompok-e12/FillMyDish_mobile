@@ -63,6 +63,37 @@ class ApiClient {
     _ensureSuccess(response);
   }
 
+  Future<dynamic> requestJson(
+    String method,
+    String path, {
+    required String token,
+    Map<String, Object>? body,
+  }) async {
+    final request = http.Request(method, _uri(path));
+
+    request.headers.addAll({
+      'Authorization': 'Token $token',
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    });
+
+    if (body != null) {
+      request.body = jsonEncode(body);
+    }
+
+    final response = await http.Response.fromStream(
+      await _client.send(request),
+    );
+
+    _ensureSuccess(response);
+
+    if (response.body.isEmpty) {
+      return null;
+    }
+
+    return jsonDecode(response.body);
+  }
+  
   void _ensureSuccess(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;

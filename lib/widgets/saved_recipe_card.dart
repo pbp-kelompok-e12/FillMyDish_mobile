@@ -191,3 +191,29 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
     );
   }
 }
+
+class SavedRecipeImage extends StatelessWidget {
+  final String imageUrl;
+
+  const SavedRecipeImage(
+    this.imageUrl, {
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      color: AppColors.background,
+      child: imageUrl.isEmpty
+          ? const Icon(Icons.image_outlined)
+          : Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) {
+                return const Icon(Icons.broken_image);
+              },
+            ),
+    );
+  }
+}

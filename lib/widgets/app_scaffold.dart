@@ -121,7 +121,7 @@ class _AppScaffoldState extends State<AppScaffold> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.search),
-            label: 'Find Recipe',
+            label: 'Find',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.bookmark_outline),
