@@ -124,31 +124,49 @@ class _MealPlanRecipeSelectionPageState
       body: SafeArea(child: _buildBody()),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
-        child: FilledButton(
-          onPressed:
-              (widget.existingPlan == null && _selectedRecipeIds.isEmpty) ||
-                  _isSaving ||
-                  _isLoading
-              ? null
-              : _savePlan,
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary1,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          child: _isSaving
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(
-                  widget.existingPlan == null
-                      ? 'Save Meal Plan (${_selectedRecipeIds.length})'
-                      : 'Save Changes (${_selectedRecipeIds.length})',
-                ),
-        ),
+        child: widget.existingPlan == null
+            ? _saveButton()
+            : Row(
+                children: [
+                  TextButton(
+                    onPressed: _isSaving ? null : () => Navigator.pop(context),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary1,
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: _saveButton()),
+                ],
+              ),
       ),
+    );
+  }
+
+  Widget _saveButton() {
+    return FilledButton(
+      onPressed:
+          (widget.existingPlan == null && _selectedRecipeIds.isEmpty) ||
+              _isSaving ||
+              _isLoading
+          ? null
+          : _savePlan,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary1,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+      ),
+      child: _isSaving
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text(
+              widget.existingPlan == null
+                  ? 'Save Meal Plan (${_selectedRecipeIds.length})'
+                  : 'Save Changes (${_selectedRecipeIds.length})',
+            ),
     );
   }
 

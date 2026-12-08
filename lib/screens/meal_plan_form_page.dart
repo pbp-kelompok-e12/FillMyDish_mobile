@@ -45,34 +45,44 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   Future<void> _submit() async {
     if (_isSaving || !_formKey.currentState!.validate()) return;
 
+    await _openRecipeSelection(
+      title: _titleController.text.trim(),
+      description: _descriptionController.text.trim(),
+    );
+  }
+
+  Future<void> _skipPlanDetails() async {
+    final plan = widget.plan;
+    if (_isSaving || plan == null) return;
+
+    await _openRecipeSelection(
+      title: plan.title,
+      description: plan.description,
+    );
+  }
+
+  Future<void> _openRecipeSelection({
+    required String title,
+    required String description,
+  }) async {
     final auth = context.read<AuthState>();
     final token = auth.token;
     if (token == null) return;
 
     setState(() => _isSaving = true);
     try {
-      if (_isEditing) {
-        final existingPlan = widget.plan!;
-        final updatedPlan = await MealPlanApi(
-          auth.apiClient,
-        ).updateMealPlan(
-          id: existingPlan.id!,
-          title: _titleController.text.trim(),
-          description: _descriptionController.text.trim(),
-          token: token,
-        );
-        if (mounted) Navigator.pop(context, updatedPlan);
-        return;
-      }
-
       final plan = await Navigator.push<MealPlan>(
         context,
         MaterialPageRoute(
           builder: (_) => MealPlanRecipeSelectionPage(
-            title: _titleController.text.trim(),
-            description: _descriptionController.text.trim(),
+            title: title,
+            description: description,
             token: token,
             mealPlanApi: MealPlanApi(auth.apiClient),
+            existingPlan: widget.plan,
+            initialSelectedRecipeIds:
+                widget.plan?.items.map((item) => item.recipe.id).toList() ??
+                const [],
           ),
         ),
       );
@@ -80,7 +90,11 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
       if (plan != null && mounted) {
         Navigator.pop(context, plan);
       } else if (mounted) {
-        setState(() => _isSaving = false);
+        if (_isEditing) {
+          Navigator.pop(context);
+        } else {
+          setState(() => _isSaving = false);
+        }
       }
     } catch (error) {
       if (!mounted) return;
@@ -184,6 +198,16 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
                             child: const Text('Cancel'),
                           ),
                           const SizedBox(width: 8),
+                          if (_isEditing) ...[
+                            TextButton(
+                              onPressed: _isSaving ? null : _skipPlanDetails,
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.primary1,
+                              ),
+                              child: const Text('Skip'),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
                           FilledButton(
                             onPressed: _isSaving ? null : _submit,
                             style: FilledButton.styleFrom(
@@ -198,7 +222,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : Text(_isEditing ? 'Save' : 'Add'),
+                                : Text(_isEditing ? 'Next' : 'Add'),
                           ),
                         ],
                       ),
