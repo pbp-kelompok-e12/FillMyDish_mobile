@@ -227,13 +227,18 @@ class _RecipeCard extends StatelessWidget {
                         ? null
                         : Image.network(
                             recipe.image,
+                            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                             fit: BoxFit.cover,
                             width: double.infinity,
                             height: double.infinity,
                             semanticLabel: recipe.title,
                             // Keep the light placeholder if the image fails.
-                            errorBuilder: (_, __, ___) =>
-                                const SizedBox.shrink(),
+                            errorBuilder: (context, error, stackTrace) {
+                              debugPrint('Could not load image ${recipe.image}: $error');
+                              return const Center(
+                                child: Icon(Icons.broken_image_outlined, color: Color(0xFF71817B)),
+                              );
+                            },
                           ),
                   ),
                 ),
