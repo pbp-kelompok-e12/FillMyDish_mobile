@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:fillmydish_mobile/config.dart';
+import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -69,6 +71,20 @@ class ApiClient {
     }
     throw ApiException(response.statusCode, response.body);
   }
-
+  
+  Future<List<RecipeSummary>> searchRecipes(
+    RecipeSearchQuery query, {required String token}) async {
+    final uri = Uri.parse('$baseUrl/api/recipes/')
+        .replace(queryParameters: query.toQueryParameters());
+    final response = await _client.get(
+      uri,
+      headers: {'Authorization': 'Token $token'},
+    );
+    _ensureSuccess(response);
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['recipes'] as List)
+        .map((e) => RecipeSummary.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
 
 }
