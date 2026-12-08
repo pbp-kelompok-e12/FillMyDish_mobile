@@ -3,6 +3,12 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:fillmydish_mobile/config.dart';
+import 'package:fillmydish_mobile/models/recipe_detail.dart';
+import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
+import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/models/recipe_detail.dart';
+import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -51,9 +57,7 @@ class ApiClient {
 
   /// Sends an authenticated GET request and returns the successful response.
   Future<http.Response> get(String path, {required String token}) {
-    return _request(
-      () => _client.get(_uri(path), headers: _headers(token)),
-    );
+    return _request(() => _client.get(_uri(path), headers: _headers(token)));
   }
 
   /// Sends an authenticated JSON POST request and returns the response.
@@ -122,9 +126,7 @@ class ApiClient {
     if (hasBody) 'Content-Type': 'application/json',
   };
 
-  Future<http.Response> _request(
-    Future<http.Response> Function() send,
-  ) async {
+  Future<http.Response> _request(Future<http.Response> Function() send) async {
     try {
       final response = await send().timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
@@ -134,6 +136,70 @@ class ApiClient {
     } on http.ClientException catch (e) {
       throw NetworkException('Connection failed: ${e.message}');
     }
+  }
+
+  Future<dynamic> requestJson(
+    String method,
+    String path, {
+    required String token,
+    Map<String, Object>? body,
+  }) async {
+    late final http.Response response;
+    switch (method.toUpperCase()) {
+      case 'GET':
+        response = await get(path, token: token);
+        break;
+      case 'POST':
+        response = await post(path, token: token, body: body);
+        break;
+      case 'PUT':
+        response = await put(path, token: token, body: body);
+        break;
+      case 'PATCH':
+        response = await patch(path, token: token, body: body);
+        break;
+      case 'DELETE':
+        response = await delete(path, token: token, body: body);
+        break;
+      default:
+        throw ArgumentError.value(method, 'method', 'Unsupported HTTP method');
+    }
+
+    if (response.body.isEmpty) {
+      return null;
+    }
+
+    return jsonDecode(response.body);
+  }
+
+  Future<List<RecipeSummary>> searchRecipes(
+    RecipeSearchQuery query, {
+    required String token,
+  }) async {
+    final uri = _uri('/api/recipes/')
+        .replace(queryParameters: query.toQueryParameters());
+    final response = await _request(
+      () => _client.get(uri, headers: _headers(token)),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['recipes'] as List<dynamic>)
+        .map((item) => RecipeSummary.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<RecipeDetail> fetchRecipeDetail(int id, {String? token}) async {
+    final response = await _request(
+      () => _client.get(
+        _uri('/api/recipes/$id/'),
+        headers: {
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Token $token',
+        },
+      ),
+    );
+    return RecipeDetail.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   void _ensureSuccess(http.Response response) {
