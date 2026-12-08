@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/meal_plan.dart';
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
+import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
 import 'meal_plan_form_page.dart';
 
@@ -21,11 +24,57 @@ class MealPlanDetailPage extends StatefulWidget {
 
 class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   late MealPlan _plan;
+  late final MealPlanApi _mealPlanApi;
+  String? _token;
+  bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
     _plan = widget.plan;
+    final auth = context.read<AuthState>();
+    _mealPlanApi = MealPlanApi(auth.apiClient);
+    _token = auth.token;
+    _loadPlan();
+  }
+
+  Future<void> _loadPlan() async {
+    final id = _plan.id;
+    final token = _token;
+    if (id == null || token == null) {
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Could not identify this meal plan.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final plan = await _mealPlanApi.getMealPlan(id, token: token);
+      if (!mounted) return;
+      setState(() {
+        _plan = plan;
+        _isLoading = false;
+      });
+      widget.onPlanUpdated?.call(plan);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = _errorText(error);
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _errorText(Object error) {
+    if (error is ApiException) return 'Request failed: ${error.message}';
+    if (error is NetworkException) return error.message;
+    return 'Could not load this meal plan.';
   }
 
   Future<void> _editPlan() async {
@@ -59,7 +108,11 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
           ),
         ),
         child: SafeArea(
-          child: Padding(
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _errorMessage != null
+              ? _buildErrorState()
+              : Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,6 +157,22 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_errorMessage!, textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            TextButton(onPressed: _loadPlan, child: const Text('Retry')),
+          ],
         ),
       ),
     );
