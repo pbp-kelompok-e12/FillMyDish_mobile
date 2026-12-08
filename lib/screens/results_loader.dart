@@ -1,3 +1,4 @@
+import 'package:fillmydish_mobile/screens/details_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:fillmydish_mobile/models/recipe_summary.dart';
 import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
@@ -49,7 +50,6 @@ class _ResultsLoaderState extends State<ResultsLoader> {
       loading: _loading,
       onRecipeTap: (recipe) => Navigator.of(context).push(
         MaterialPageRoute(
-          // TODO create RecipeDetailLoader
           builder: (_) => RecipeDetailLoader(recipeId: recipe.id),
         ),
       ),
