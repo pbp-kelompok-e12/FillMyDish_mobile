@@ -76,15 +76,28 @@ class ApiClient {
     RecipeSearchQuery query, {required String token}) async {
     final uri = Uri.parse('$baseUrl/api/recipes/')
         .replace(queryParameters: query.toQueryParameters());
-    final response = await _client.get(
-      uri,
-      headers: {'Authorization': 'Token $token'},
-    );
-    _ensureSuccess(response);
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    return (data['recipes'] as List)
-        .map((e) => RecipeSummary.fromJson(e as Map<String, dynamic>))
-        .toList();
+    try{
+      final response = await _client.get(
+        uri,
+        headers: {'Authorization': 'Token $token'},
+      );
+      _ensureSuccess(response);
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return (data['recipes'] as List)
+          .map((e) => RecipeSummary.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } on SocketException {
+    // No internet, DNS failure, server unreachable
+        throw NetworkException('No internet connection');
+    } on TimeoutException {
+        throw NetworkException('The request timed out');
+    } on http.ClientException catch (e) {
+      // Thrown by the http package (always on web, sometimes on mobile)
+        throw NetworkException('Connection failed: ${e.message}');
+    } on HandshakeException {
+      // SSL/TLS problems
+        throw NetworkException('Secure connection failed');
+    }
   }
 
 }
