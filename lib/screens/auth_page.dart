@@ -23,6 +23,7 @@ class _AuthPageState extends State<AuthPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isRegistering = false;
+  bool _isSubmitting = false;
   bool _showPassword = false;
   bool _showConfirmPassword = false;
   bool _isSigningInWithGoogle = false;
@@ -87,12 +88,13 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _submit() async {
+    if (_isSubmitting) return;
     if (_isRegistering) {
       _showAuthUnavailable();
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
-
+    setState(() => _isSubmitting = true);
     try {
       await context.read<AuthState>().login(
             _usernameController.text.trim(),
@@ -126,6 +128,8 @@ class _AuthPageState extends State<AuthPage> {
           SnackBar(content: Text(error.message)),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -233,54 +237,69 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/bg.png'),
-            fit: BoxFit.none,
-            repeat: ImageRepeat.repeat,
-            alignment: Alignment.topLeft,
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 20),
-                      child: Text(
-                        'FillMyDish',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.primary1,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
+      body: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('assets/images/bg.png'),
+                fit: BoxFit.none,
+                repeat: ImageRepeat.repeat,
+                alignment: Alignment.topLeft,
+              ),
+            ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 20),
+                          child: Text(
+                            'FillMyDish',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.primary1,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                      ),
+                        _buildFormCard(),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'PBP E Group 12\nFaculty of Computer Science\nUniversity of Indonesia',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
-                    _buildFormCard(),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'PBP E Group 12\nFaculty of Computer Science\nUniversity of Indonesia',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+          if (_isSubmitting)
+            const Positioned.fill(
+              child: Stack(
+                children: [
+                  ModalBarrier(color: Color(0x73000000), dismissible: false),
+                  Center(
+                    child: CircularProgressIndicator(color: AppColors.primary1),
+                  ),
+                ],
+              ),
+            ),
+        ]
       ),
     );
   }
