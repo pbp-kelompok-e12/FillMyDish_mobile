@@ -24,6 +24,7 @@ class _ReviewPageState extends State<ReviewPage> {
   Future<List<Review>>? _reviews;
   String? _token;
   bool _saving = false;
+  bool _showMine = false;
 
   @override
   void didChangeDependencies() {
@@ -31,6 +32,7 @@ class _ReviewPageState extends State<ReviewPage> {
     final token = Provider.of<AuthState>(context).token;
     if (_reviews == null || token != _token) {
       _token = token;
+      _showMine = false;
       _reviews = _fetchReviews();
     }
   }
@@ -215,6 +217,25 @@ class _ReviewPageState extends State<ReviewPage> {
             icon: const Icon(Icons.add),
             label: const Text('Write a review'),
           ),
+          if (_token != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All Reviews'),
+                    selected: !_showMine,
+                    onSelected: (_) => setState(() => _showMine = false),
+                  ),
+                  ChoiceChip(
+                    label: const Text('My Reviews'),
+                    selected: _showMine,
+                    onSelected: (_) => setState(() => _showMine = true),
+                  ),
+                ],
+              ),
+            ),
           const SizedBox(height: 12),
           Expanded(
             child: FutureBuilder<List<Review>>(
@@ -238,7 +259,9 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   );
                 }
-                final reviews = snapshot.requireData;
+                final reviews = _showMine
+                    ? snapshot.requireData.where((review) => review.isOwner)
+                    : snapshot.requireData;
                 return RefreshIndicator(
                   onRefresh: () async {
                     final refresh = _fetchReviews();
