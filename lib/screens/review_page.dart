@@ -205,6 +205,10 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
+  int _compareReviews(Review first, Review second) {
+    return second.createdAt.compareTo(first.createdAt);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -275,11 +279,16 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   );
                 }
-                final reviews = snapshot.requireData.where(
-                  (review) =>
-                      (!_showMine || review.isOwner) &&
-                      (_starFilter == 0 || review.rating == _starFilter),
-                );
+                final reviews =
+                    snapshot.requireData
+                        .where(
+                          (review) =>
+                              (!_showMine || review.isOwner) &&
+                              (_starFilter == 0 ||
+                                  review.rating == _starFilter),
+                        )
+                        .toList()
+                      ..sort(_compareReviews);
                 return RefreshIndicator(
                   onRefresh: () async {
                     final refresh = _fetchReviews();
