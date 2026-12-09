@@ -21,6 +21,4 @@ void main() {
 
     expect(find.byType(AuthPage), findsOneWidget);
   });
-
-
 }
