@@ -5,8 +5,6 @@ class MealPlanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Your meal plan will appear here.'),
-    );
+    return const Center(child: Text('Your meal plan will appear here.'));
   }
 }

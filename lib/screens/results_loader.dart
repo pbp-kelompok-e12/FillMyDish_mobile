@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 class ResultsLoader extends StatefulWidget {
   const ResultsLoader({super.key, required this.query});
   final RecipeSearchQuery query;
-  
+
   @override
   State<ResultsLoader> createState() => _ResultsLoaderState();
 }

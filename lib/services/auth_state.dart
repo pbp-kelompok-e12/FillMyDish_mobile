@@ -6,7 +6,7 @@ import 'package:fillmydish_mobile/services/api_client.dart';
 class AuthState extends ChangeNotifier {
   AuthState(this._apiClient, {String? initialToken}) : _token = initialToken;
 
- final ApiClient _apiClient;
+  final ApiClient _apiClient;
   String? _token;
   bool _isModerator = false;
   ApiClient get apiClient => _apiClient;

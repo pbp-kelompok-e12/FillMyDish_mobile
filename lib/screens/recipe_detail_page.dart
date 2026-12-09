@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/saved_recipe.dart';
 import '../theme/app_colors.dart';
 
@@ -31,17 +32,13 @@ class RecipeDetailPage extends StatelessWidget {
             // Tombol kembali
             IconButton(
               onPressed: onBack,
-              icon: const Icon(
-                Icons.arrow_back,
-                color: Colors.white,
-              ),
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
             ),
 
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Gambar resep
                     ClipRRect(
@@ -76,10 +73,7 @@ class RecipeDetailPage extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const Icon(
-                          Icons.bookmark,
-                          color: Colors.white,
-                        ),
+                        const Icon(Icons.bookmark, color: Colors.white),
                       ],
                     ),
 
@@ -110,10 +104,7 @@ class RecipeDetailPage extends StatelessWidget {
 
                     Text(
                       recipe.description,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
                     ),
                   ],
                 ),

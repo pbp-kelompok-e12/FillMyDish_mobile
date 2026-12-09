@@ -50,8 +50,10 @@ class RecipeSummary {
     final text = stripHtml(summary);
     if (maxWords == null) return text.trim();
 
-    final words =
-        text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = text
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
     if (words.length <= maxWords) return words.join(' ');
     return '${words.take(maxWords).join(' ')} …';
   }

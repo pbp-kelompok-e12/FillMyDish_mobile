@@ -97,9 +97,9 @@ class _AuthPageState extends State<AuthPage> {
     setState(() => _isSubmitting = true);
     try {
       await context.read<AuthState>().login(
-            _usernameController.text.trim(),
-            _passwordController.text,
-          );
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
       if (!mounted) return;
 
       final navigator = Navigator.of(context);
@@ -124,9 +124,8 @@ class _AuthPageState extends State<AuthPage> {
       }
     } on NetworkException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

@@ -25,10 +25,7 @@ class SavedRecipe {
     this.steps = const [],
   });
 
-  SavedRecipe copyWith({
-    bool? isFavorite,
-    String? mealCategory,
-  }) {
+  SavedRecipe copyWith({bool? isFavorite, String? mealCategory}) {
     return SavedRecipe(
       id: id,
       name: name,
@@ -55,7 +52,4 @@ class SavedRecipe {
           .toList(),
     );
   }
-  
 }
-
-
