@@ -76,3 +76,19 @@ jalankan `flutter run --dart-define=API_BASE_URL=https://alamat-server`.
 
 Buka tab **Review** untuk membaca ulasan tanpa login. Gunakan akun Django untuk
 menulis ulasan serta mengedit atau menghapus ulasan sendiri.
+
+### Cara Menggunakan Recipe Finder
+
+Setelah login, buka tab **Find** atau tombol **Find Recipe** pada home screen. Setelah dibuka akan muncul sebuah menu:
+![Input menu](assets/images/image.png)
+
+Ada 3 field yang bisa diisi yaitu: Add Ingredients, Exclude Ingredients, dan Tools. Setiap field wajib diisi menggunakan bahasa Inggris untuk menyesuaikan dengan API eksternal yang dipakai. Add Ingredients merupakan satu-satunya field yang wajib diisi dengan minimal 1 bahan. Alat yang diisi harus disesuaikan dengan ketentuan API sehingga input tidak valid akan melibatkan sebuah error. Alat yang diperbolehkan bisa dilihat [di sini](assets/wordlist/wordlist.txt) Pemencetan enter pada baris terakhir pada suatu field akan menghasilkan sebuah baris baru sehingga jumlah isiannya tidak terbatas. Setelah selesai memasukkan input yang diinginkan akan muncul sebuah popup konfirmasi:   
+![Confirmation popup](assets/images/image1.png)
+
+Jika belum susuai bisa kembali ke menu input dengan pencet tombol cancel dan mengganti apa yang diingin. Jika sudah sesuai silahkan pencet tombol confirm dan querynya bakal dikirim ke server. Konfirmasi querynya sudah terkirim merupakan sebuah loading screen yang akal muncul. Setelah sudah mendapat respons dari server hasil pencariannya akan ditambilkan:
+![Example results](assets/images/image2.png)
+
+Jika ingin kembali ke menu input tinggal pencet back button yang tersedia atau pun back button pada HP. Setiap resep hasil pencarian dapat dipencet lagi untuk melihat informasi lebih mendalam tentang resep tersebut. 
+![Example details](assets/images/image3.png)
+
+Jika tertarik pada resepnya bisa disimpan dengan pencet tombol save recipe. 
