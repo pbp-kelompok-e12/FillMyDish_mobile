@@ -1,10 +1,275 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-class ReviewPage extends StatelessWidget {
-  const ReviewPage({super.key});
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/review.dart';
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
+import '../theme/app_colors.dart';
+import '../widgets/auth_guard.dart';
+
+class ReviewPage extends StatefulWidget {
+  const ReviewPage({super.key, this.apiClient});
+
+  final ApiClient? apiClient;
+
+  @override
+  State<ReviewPage> createState() => _ReviewPageState();
+}
+
+class _ReviewPageState extends State<ReviewPage> {
+  static const _path = '/api/review/';
+  late final _api = widget.apiClient ?? ApiClient();
+  Future<List<Review>>? _reviews;
+  String? _token;
+  bool _saving = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final token = Provider.of<AuthState>(context).token;
+    if (_reviews == null || token != _token) {
+      _token = token;
+      _reviews = _fetchReviews();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.apiClient == null) _api.close();
+    super.dispose();
+  }
+
+  Future<List<Review>> _fetchReviews() async {
+    final response = await _api.get(_path, token: _token);
+    final entries =
+        jsonDecode(utf8.decode(response.bodyBytes)) as List<dynamic>;
+    return entries
+        .map((entry) => Review.fromJson(entry as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> _saveReview([Review? review]) async {
+    final loggedIn = await ensureLoggedIn(context);
+    if (!mounted || !loggedIn) return;
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+
+    final formKey = GlobalKey<FormState>();
+    var message = review?.message ?? '';
+    var rating = review?.rating ?? 5;
+    final body = await showDialog<Map<String, Object>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(review == null ? 'Write a review' : 'Edit review'),
+        content: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<int>(
+                  initialValue: rating,
+                  decoration: const InputDecoration(labelText: 'Rating'),
+                  items: [
+                    for (var value = 1; value <= 5; value++)
+                      DropdownMenuItem(value: value, child: Text('$value / 5')),
+                  ],
+                  onChanged: (value) => rating = value ?? rating,
+                ),
+                TextFormField(
+                  initialValue: message,
+                  minLines: 3,
+                  maxLines: 5,
+                  decoration: const InputDecoration(labelText: 'Review'),
+                  onChanged: (value) => message = value,
+                  validator: (value) =>
+                      (value ?? '').trim().isEmpty ? 'Enter a review.' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(dialogContext, {
+                'message': message.trim(),
+                'rating': rating,
+              });
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || body == null) return;
+    await _mutate(
+      () => review == null
+          ? _api.post(_path, token: token, body: body)
+          : _api.patch('$_path${review.id}/', token: token, body: body),
+      'Could not save the review.',
+    );
+  }
+
+  Future<void> _deleteReview(Review review) async {
+    final token = context.read<AuthState>().token;
+    if (token == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this review?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await _mutate(
+      () => _api.delete('$_path${review.id}/', token: token),
+      'Could not delete the review.',
+    );
+  }
+
+  Future<void> _mutate(
+    Future<void> Function() request,
+    String errorMessage,
+  ) async {
+    setState(() => _saving = true);
+    try {
+      await request();
+      if (mounted) setState(() => _reviews = _fetchReviews());
+    } on Exception catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorMessage)));
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Center(child: Text('Your reviews will appear here.'));
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary1),
+            onPressed: _saving ? null : () => _saveReview(),
+            icon: const Icon(Icons.add),
+            label: const Text('Write a review'),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: FutureBuilder<List<Review>>(
+              future: _reviews,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Could not load reviews.'),
+                        TextButton(
+                          onPressed: () =>
+                              setState(() => _reviews = _fetchReviews()),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final reviews = snapshot.requireData;
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    final refresh = _fetchReviews();
+                    setState(() => _reviews = refresh);
+                    try {
+                      await refresh;
+                    } on Exception {
+                      // FutureBuilder shows the retry state.
+                    }
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      if (reviews.isEmpty)
+                        const Center(child: Text('No reviews yet.')),
+                      for (final review in reviews)
+                        Card(
+                          color: AppColors.surface,
+                          child: ListTile(
+                            title: Text(review.author),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.star,
+                                      size: 18,
+                                      color: AppColors.primary1,
+                                    ),
+                                    Text(
+                                      '${review.rating}/5 · '
+                                      '${MaterialLocalizations.of(context).formatCompactDate(review.createdAt)}',
+                                    ),
+                                  ],
+                                ),
+                                Text(review.message),
+                              ],
+                            ),
+                            trailing: review.isOwner
+                                ? PopupMenuButton<String>(
+                                    enabled: !_saving,
+                                    onSelected: (action) {
+                                      if (action == 'edit') {
+                                        _saveReview(review);
+                                      } else {
+                                        _deleteReview(review);
+                                      }
+                                    },
+                                    itemBuilder: (_) => const [
+                                      PopupMenuItem(
+                                        value: 'edit',
+                                        child: Text('Edit'),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text('Delete'),
+                                      ),
+                                    ],
+                                  )
+                                : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

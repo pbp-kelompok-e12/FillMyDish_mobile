@@ -54,8 +54,25 @@ https://spoonacular.com/food-api/docs
 2. Recipe Finder : GET /api/recipes/
 3. Saved Recipe : GET /api/saved-recipes/
 4. Meal Plan : GET /api/meal-plans/ 
-5. Review : GET /api/review/
+5. Review : GET/POST /api/review/ dan PATCH/DELETE /api/review/<id>/
 
 ### Figma
 
 https://www.figma.com/files/team/1569679838448420365/folder/655611366?fuid=1687367044933420310
+
+### Menjalankan Review di Android Emulator
+
+Dari repo Django `FillMyDish`, jalankan perintah berikut dengan dependensi
+`requirements.txt` sudah terpasang.
+
+```sh
+python manage.py migrate
+python manage.py runserver 0.0.0.0:8000
+```
+
+Dari repo Flutter, jalankan `flutter run` pada Android Emulator. API lokal
+menggunakan `http://10.0.2.2:8000` secara default. Untuk server Django lain,
+jalankan `flutter run --dart-define=API_BASE_URL=https://alamat-server`.
+
+Buka tab **Review** untuk membaca ulasan tanpa login. Gunakan akun Django untuk
+menulis ulasan serta mengedit atau menghapus ulasan sendiri.

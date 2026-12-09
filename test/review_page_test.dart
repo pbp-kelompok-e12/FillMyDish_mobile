@@ -1,0 +1,87 @@
+import 'dart:convert';
+
+import 'package:fillmydish_mobile/screens/review_page.dart';
+import 'package:fillmydish_mobile/services/api_client.dart';
+import 'package:fillmydish_mobile/services/auth_state.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+
+void main() {
+  testWidgets('Guests can read reviews without a token', (tester) async {
+    final api = ApiClient(
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/review/');
+        expect(request.headers['authorization'], isNull);
+        return http.Response(
+          '[{"id":1,"author":"Rona","message":"Great app","rating":4,'
+          '"created_at":"2026-12-07T10:00:00Z","is_owner":false}]',
+          200,
+        );
+      }),
+    );
+    await _openPage(tester, api);
+
+    expect(find.text('Great app'), findsOneWidget);
+    expect(find.byTooltip('Show menu'), findsNothing);
+  });
+
+  testWidgets('Submitting a review posts JSON and reloads the list', (
+    tester,
+  ) async {
+    Map<String, dynamic>? submitted;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        expect(request.url.path, '/api/review/');
+        expect(request.headers['authorization'], 'Token test-token');
+        if (request.method == 'POST') {
+          submitted = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response('{}', 201);
+        }
+        return http.Response(
+          jsonEncode([
+            if (submitted != null)
+              {
+                ...submitted!,
+                'id': 1,
+                'author': 'Rona',
+                'created_at': '2026-12-07T10:00:00Z',
+                'is_owner': true,
+              },
+          ]),
+          200,
+        );
+      }),
+    );
+    await _openPage(tester, api, token: 'test-token');
+
+    await tester.tap(find.text('Write a review'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), 'Great app');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(submitted, {'message': 'Great app', 'rating': 5});
+    expect(find.text('Great app'), findsOneWidget);
+    expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+  });
+}
+
+Future<void> _openPage(
+  WidgetTester tester,
+  ApiClient api, {
+  String? token,
+}) async {
+  await tester.pumpWidget(
+    ChangeNotifierProvider(
+      create: (_) => AuthState(api, initialToken: token),
+      child: MaterialApp(
+        home: Scaffold(body: ReviewPage(apiClient: api)),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
