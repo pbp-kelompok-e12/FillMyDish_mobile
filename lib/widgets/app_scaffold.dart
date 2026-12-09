@@ -85,6 +85,7 @@ class _AppScaffoldState extends State<AppScaffold> {
             color: _selectedIndex == 3 ? Colors.white : null,
             image: const DecorationImage(
               image: AssetImage('assets/images/bg.png'),
+              scale: 4.0,
               fit: BoxFit.none,
               repeat: ImageRepeat.repeat,
               alignment: Alignment.topLeft,

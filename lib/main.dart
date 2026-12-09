@@ -23,6 +23,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthState(apiClient)),
       ],
       child: MaterialApp(
+        theme: ThemeData(scaffoldBackgroundColor: Colors.white),
         title: 'FillMyDish',
         debugShowCheckedModeBanner: false,
         home: const AuthPage(),

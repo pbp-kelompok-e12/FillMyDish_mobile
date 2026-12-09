@@ -126,6 +126,7 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
             color: Colors.white,
             image: DecorationImage(
               image: AssetImage('assets/images/bg.png'),
+              scale: 4.0,
               fit: BoxFit.none,
               repeat: ImageRepeat.repeat,
               alignment: Alignment.topLeft,
