@@ -89,9 +89,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   void _openRecipeDetail(MealPlanRecipe recipe) {
     final recipeId = recipe.sourceRecipeId ?? recipe.id;
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => RecipeDetailLoader(recipeId: recipeId),
-      ),
+      MaterialPageRoute(builder: (_) => RecipeDetailLoader(recipeId: recipeId)),
     );
   }
 
