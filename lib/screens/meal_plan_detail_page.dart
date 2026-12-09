@@ -7,7 +7,6 @@ import '../services/auth_state.dart';
 import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
 import 'meal_plan_form_page.dart';
-import 'meal_plan_recipe_selection_page.dart';
 
 class MealPlanDetailPage extends StatefulWidget {
   const MealPlanDetailPage({super.key, required this.plan, this.onPlanUpdated});
@@ -86,30 +85,6 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     widget.onPlanUpdated?.call(updatedPlan);
   }
 
-  Future<void> _editMeals() async {
-    final token = _token;
-    if (token == null) return;
-
-    final updatedPlan = await Navigator.of(context).push<MealPlan>(
-      MaterialPageRoute(
-        builder: (_) => MealPlanRecipeSelectionPage(
-          title: _plan.title,
-          description: _plan.description,
-          token: token,
-          mealPlanApi: _mealPlanApi,
-          existingPlan: _plan,
-          initialSelectedRecipeIds: _plan.items
-              .map((item) => item.recipe.id)
-              .toList(),
-        ),
-      ),
-    );
-
-    if (updatedPlan == null || !mounted) return;
-    setState(() => _plan = updatedPlan);
-    widget.onPlanUpdated?.call(updatedPlan);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -169,17 +144,6 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
                           onPressed: _editPlan,
                           icon: const Icon(Icons.edit_outlined),
                           label: const Text('Edit Your Plan'),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: _editMeals,
-                          icon: const Icon(Icons.restaurant_menu),
-                          label: const Text('Edit Meal List'),
                           style: TextButton.styleFrom(
                             foregroundColor: AppColors.textPrimary,
                           ),

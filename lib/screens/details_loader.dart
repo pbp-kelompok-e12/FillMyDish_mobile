@@ -65,6 +65,12 @@ class _RecipeDetailLoaderState
             ? 'Recipe not found.'
             : 'Fetch details failed (${e.statusCode}).';
       });
+    } on NetworkException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.message;
+      });
     } catch (e) {
       if (!mounted) return;
 
