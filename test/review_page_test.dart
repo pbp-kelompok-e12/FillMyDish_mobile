@@ -29,6 +29,28 @@ void main() {
     expect(find.byTooltip('Show menu'), findsNothing);
   });
 
+  testWidgets('An unexpected refresh response shows Retry', (tester) async {
+    var body = '[]';
+    final api = ApiClient(
+      client: MockClient((_) async => http.Response(body, 200)),
+    );
+    await _openPage(tester, api);
+
+    body = '{"unexpected":true}';
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load reviews.'), findsOneWidget);
+
+    body = '[]';
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No reviews yet.'), findsOneWidget);
+  });
+
   testWidgets('Submitting a review posts JSON and reloads the list', (
     tester,
   ) async {

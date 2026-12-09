@@ -205,8 +205,8 @@ class _ReviewPageState extends State<ReviewPage> {
                     setState(() => _reviews = refresh);
                     try {
                       await refresh;
-                    } on Exception {
-                      // FutureBuilder shows the retry state.
+                    } catch (_) {
+                      // FutureBuilder displays errors from the same future.
                     }
                   },
                   child: ListView(
