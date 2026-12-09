@@ -112,124 +112,138 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: AppColors.primary2,
         foregroundColor: Colors.white,
         title: Text(_isEditing ? 'Edit Meal Plan' : 'Meal Plan'),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your Meal Plan',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: const Color(0xFF8A2C25),
-                  fontWeight: FontWeight.w900,
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            image: DecorationImage(
+              image: AssetImage('assets/images/bg.png'),
+              fit: BoxFit.none,
+              repeat: ImageRepeat.repeat,
+              alignment: Alignment.topLeft,
+            ),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Your Meal Plan',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: const Color(0xFF8A2C25),
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.secondary,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Plan Title and Description',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
+                const SizedBox(height: 18),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.secondary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Plan Title and Description',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w800,
+                              ),
                         ),
-                      ),
-                      const SizedBox(height: 20),
-                      const Text(
-                        'Title',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _titleController,
-                        textCapitalization: TextCapitalization.sentences,
-                        maxLength: 255,
-                        decoration: _inputDecoration('Input New Title'),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Please enter a title.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Description',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _descriptionController,
-                        textCapitalization: TextCapitalization.sentences,
-                        minLines: 4,
-                        maxLines: 5,
-                        decoration: _inputDecoration('Input New Description'),
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton(
-                            onPressed: _isSaving
-                                ? null
-                                : () => Navigator.pop(context),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.primary1,
-                            ),
-                            child: const Text('Cancel'),
-                          ),
-                          const SizedBox(width: 8),
-                          if (_isEditing) ...[
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Title',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _titleController,
+                          textCapitalization: TextCapitalization.sentences,
+                          maxLength: 255,
+                          decoration: _inputDecoration('Input New Title'),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Please enter a title.';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Description',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _descriptionController,
+                          textCapitalization: TextCapitalization.sentences,
+                          minLines: 4,
+                          maxLines: 5,
+                          decoration: _inputDecoration('Input New Description'),
+                        ),
+                        const SizedBox(height: 20),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
                             TextButton(
-                              onPressed: _isSaving ? null : _skipPlanDetails,
+                              onPressed: _isSaving
+                                  ? null
+                                  : () => Navigator.pop(context),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.primary1,
                               ),
-                              child: const Text('Skip'),
+                              child: const Text('Cancel'),
                             ),
                             const SizedBox(width: 8),
-                          ],
-                          FilledButton(
-                            onPressed: _isSaving ? null : _submit,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.primary1,
-                              foregroundColor: Colors.white,
+                            if (_isEditing) ...[
+                              TextButton(
+                                onPressed: _isSaving ? null : _skipPlanDetails,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.primary1,
+                                ),
+                                child: const Text('Skip'),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            FilledButton(
+                              onPressed: _isSaving ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.primary1,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: _isSaving
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(_isEditing ? 'Next' : 'Add'),
                             ),
-                            child: _isSaving
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(_isEditing ? 'Next' : 'Add'),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -81,8 +81,9 @@ class _AppScaffoldState extends State<AppScaffold> {
         child: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
+          decoration: BoxDecoration(
+            color: _selectedIndex == 3 ? Colors.white : null,
+            image: const DecorationImage(
               image: AssetImage('assets/images/bg.png'),
               fit: BoxFit.none,
               repeat: ImageRepeat.repeat,
