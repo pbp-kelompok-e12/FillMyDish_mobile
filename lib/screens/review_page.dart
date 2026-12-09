@@ -296,7 +296,9 @@ class _ReviewPageState extends State<ReviewPage> {
                       if (reviews.isEmpty)
                         Center(
                           child: Text(
-                            _showMine
+                            _starFilter != 0
+                                ? 'No reviews match this rating.'
+                                : _showMine
                                 ? 'You haven’t posted any reviews yet.'
                                 : 'No reviews yet.',
                           ),

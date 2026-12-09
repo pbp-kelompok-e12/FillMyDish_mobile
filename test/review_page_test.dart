@@ -68,6 +68,7 @@ void main() {
     await tester.tap(find.text('My Reviews'));
     await tester.pumpAndSettle();
     expect(find.text('Another review'), findsNothing);
+    expect(find.text('No reviews match this rating.'), findsOneWidget);
   });
 
   testWidgets('An unexpected refresh response shows Retry', (tester) async {
