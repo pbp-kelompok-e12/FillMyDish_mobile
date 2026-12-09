@@ -6,6 +6,7 @@ import '../services/api_client.dart';
 import '../services/auth_state.dart';
 import '../services/meal_plan_api.dart';
 import '../theme/app_colors.dart';
+import 'details_loader.dart';
 import 'meal_plan_form_page.dart';
 
 class MealPlanDetailPage extends StatefulWidget {
@@ -83,6 +84,15 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
     if (updatedPlan == null || !mounted) return;
     setState(() => _plan = updatedPlan);
     widget.onPlanUpdated?.call(updatedPlan);
+  }
+
+  void _openRecipeDetail(MealPlanRecipe recipe) {
+    final recipeId = recipe.sourceRecipeId ?? recipe.id;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RecipeDetailLoader(recipeId: recipeId),
+      ),
+    );
   }
 
   @override
@@ -207,16 +217,22 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         mainAxisSpacing: 14,
         childAspectRatio: 0.72,
       ),
-      itemBuilder: (context, index) =>
-          _MealPlanRecipeCard(recipe: _plan.items[index].recipe),
+      itemBuilder: (context, index) {
+        final recipe = _plan.items[index].recipe;
+        return _MealPlanRecipeCard(
+          recipe: recipe,
+          onTap: () => _openRecipeDetail(recipe),
+        );
+      },
     );
   }
 }
 
 class _MealPlanRecipeCard extends StatefulWidget {
-  const _MealPlanRecipeCard({required this.recipe});
+  const _MealPlanRecipeCard({required this.recipe, required this.onTap});
 
   final MealPlanRecipe recipe;
+  final VoidCallback onTap;
 
   @override
   State<_MealPlanRecipeCard> createState() => _MealPlanRecipeCardState();
@@ -229,47 +245,56 @@ class _MealPlanRecipeCardState extends State<_MealPlanRecipeCard> {
   Widget build(BuildContext context) {
     final recipe = widget.recipe;
 
-    return MouseRegion(
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: _isHovered ? const Color(0xFF7B8F88) : const Color(0xFF4E5E58),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: _buildRecipeImage(recipe)),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: _isHovered
+                ? const Color(0xFF7B8F88)
+                : const Color(0xFF4E5E58),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _buildRecipeImage(recipe)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      recipe.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    recipe.description.isEmpty
-                        ? recipe.mealCategory
-                        : recipe.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ],
+                    const SizedBox(height: 3),
+                    Text(
+                      recipe.description.isEmpty
+                          ? recipe.mealCategory
+                          : recipe.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
