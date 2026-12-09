@@ -1,6 +1,9 @@
 import 'package:fillmydish_mobile/screens/profile_page.dart';
+import 'package:fillmydish_mobile/services/api_client.dart';
+import 'package:fillmydish_mobile/services/auth_state.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   testWidgets('shows the profile and updates details from the edit page', (
@@ -12,12 +15,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: ProfilePage())),
+      ChangeNotifierProvider(
+        create: (_) => AuthState(ApiClient()),
+        child: const MaterialApp(home: Scaffold(body: ProfilePage())),
+      ),
     );
 
     expect(find.text('@tayanadhif'), findsOneWidget);
     expect(find.text('Nadhif Aydin Adinandra'), findsOneWidget);
     expect(find.text('YouTube'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
 
     await tester.tap(find.text('Edit'));
     await tester.pumpAndSettle();
@@ -55,7 +62,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: ProfilePage())),
+      ChangeNotifierProvider(
+        create: (_) => AuthState(ApiClient()),
+        child: const MaterialApp(home: Scaffold(body: ProfilePage())),
+      ),
     );
     expect(find.text('@tayanadhif'), findsOneWidget);
 
@@ -64,5 +74,17 @@ void main() {
 
     expect(find.text('Choose a photo'), findsOneWidget);
     expect(find.text('Update Profile'), findsOneWidget);
+  });
+
+  testWidgets('shows Logout when the user is authenticated', (tester) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthState(ApiClient(), initialToken: 'test-token'),
+        child: const MaterialApp(home: Scaffold(body: ProfilePage())),
+      ),
+    );
+
+    expect(find.text('Logout'), findsOneWidget);
+    expect(find.text('Login'), findsNothing);
   });
 }
