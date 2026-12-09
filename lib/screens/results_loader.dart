@@ -10,7 +10,7 @@ import 'package:provider/provider.dart';
 class ResultsLoader extends StatefulWidget {
   const ResultsLoader({super.key, required this.query});
   final RecipeSearchQuery query;
-  
+
   @override
   State<ResultsLoader> createState() => _ResultsLoaderState();
 }
@@ -33,7 +33,7 @@ class _ResultsLoaderState extends State<ResultsLoader> {
       final recipes = await api.searchRecipes(widget.query, token: token!);
       if (mounted) setState(() => _recipes = recipes);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = 'Search failed (${e.statusCode}).');
+      if (mounted) setState(() => _error = e.toString());
     } on NetworkException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

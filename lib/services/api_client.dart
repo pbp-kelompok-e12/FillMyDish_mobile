@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
 import 'package:fillmydish_mobile/config.dart';
+import 'package:fillmydish_mobile/models/login_result.dart';
 import 'package:fillmydish_mobile/models/recipe_detail.dart';
 import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/models/suspicious_log.dart';
 import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
-import 'package:fillmydish_mobile/models/recipe_summary.dart';
-import 'package:fillmydish_mobile/models/recipe_detail.dart';
-import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
+import 'package:http/http.dart' as http;
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -30,7 +29,7 @@ class NetworkException implements Exception {
   String toString() => message;
 }
 
-/// HTTP client for the MyPortfolio Django REST Framework backend.
+/// HTTP client for the FillMyDish Django REST Framework backend.
 class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
     : _client = client ?? http.Client();
@@ -40,7 +39,7 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<String> obtainToken(String username, String password) async {
+  Future<LoginResult> obtainToken(String username, String password) async {
     final response = await _request(
       () => _client.post(
         _uri('/api/auth/token/'),
@@ -48,7 +47,9 @@ class ApiClient {
         body: {'username': username, 'password': password},
       ),
     );
-    return jsonDecode(response.body)['token'] as String;
+    return LoginResult.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<void> logout({required String token}) async {
@@ -126,15 +127,17 @@ class ApiClient {
     if (hasBody) 'Content-Type': 'application/json',
   };
 
-  Future<http.Response> _request(Future<http.Response> Function() send) async {
+  Future<http.Response> _request(
+    Future<http.Response> Function() send,
+  ) async {
     try {
       final response = await send().timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
       return response;
     } on TimeoutException {
       throw NetworkException('The request timed out');
-    } on http.ClientException catch (e) {
-      throw NetworkException('Connection failed: ${e.message}');
+    } on http.ClientException catch (error) {
+      throw NetworkException('Connection failed: ${error.message}');
     }
   }
 
@@ -165,10 +168,7 @@ class ApiClient {
         throw ArgumentError.value(method, 'method', 'Unsupported HTTP method');
     }
 
-    if (response.body.isEmpty) {
-      return null;
-    }
-
+    if (response.body.isEmpty) return null;
     return jsonDecode(response.body);
   }
 
@@ -202,10 +202,32 @@ class ApiClient {
     );
   }
 
+  Future<List<SuspiciousLog>> fetchLogs({required String token}) async {
+    final response = await get('/api/logs/', token: token);
+    final data = jsonDecode(response.body) as List<dynamic>;
+    return data
+        .map((item) => SuspiciousLog.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<SuspiciousLog> review(
+    int id,
+    LogStatus status, {
+    required String token,
+  }) async {
+    assert(status != LogStatus.waiting, 'A review must clear or flag.');
+    final response = await post(
+      '/api/logs/$id/review/',
+      token: token,
+      body: {'status': status.name},
+    );
+    return SuspiciousLog.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
   void _ensureSuccess(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return;
-    }
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
     throw ApiException(response.statusCode, response.body);
   }
 }

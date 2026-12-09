@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:provider/provider.dart';
 
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/app_scaffold.dart';
 
@@ -16,9 +19,11 @@ class AuthPage extends StatefulWidget {
 
 class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isRegistering = false;
+  bool _isSubmitting = false;
   bool _showPassword = false;
   bool _showConfirmPassword = false;
   bool _isSigningInWithGoogle = false;
@@ -26,6 +31,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   void dispose() {
+    _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -81,16 +87,60 @@ class _AuthPageState extends State<AuthPage> {
     }
   }
 
-  void _submit() {
-    if (_formKey.currentState?.validate() ?? false) {
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    if (_isRegistering) {
       _showAuthUnavailable();
+      return;
+    }
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await context.read<AuthState>().login(
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
+      if (!mounted) return;
+
+      final navigator = Navigator.of(context);
+      if (navigator.canPop()) {
+        navigator.pop(true);
+      } else {
+        _continueAsGuest();
+      }
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error.statusCode == 400 || error.statusCode == 401
+                  ? 'Unable to log in with the provided credentials.'
+                  : error.statusCode == 403
+                  ? 'This account has been banned'
+                  : 'Server error (${error.statusCode}). Please try again later.',
+            ),
+          ),
+        );
+      }
+    } on NetworkException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
   void _continueAsGuest() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(builder: (_) => const AppScaffold()),
-    );
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(false);
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const AppScaffold()),
+      );
+    }
   }
 
   Widget _buildField({
@@ -186,54 +236,72 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/bg.png'),
-            fit: BoxFit.none,
-            repeat: ImageRepeat.repeat,
-            alignment: Alignment.topLeft,
-          ),
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 20),
-                      child: Text(
-                        'FillMyDish',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.primary1,
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
+      body: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: const BoxDecoration(
+              image: DecorationImage(
+                image: AssetImage('assets/images/bg.png'),
+                fit: BoxFit.none,
+                repeat: ImageRepeat.repeat,
+                alignment: Alignment.topLeft,
+              ),
+            ),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 28,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 20),
+                          child: Text(
+                            'FillMyDish',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.primary1,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                      ),
+                        _buildFormCard(),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'PBP E Group 12\nFaculty of Computer Science\nUniversity of Indonesia',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
-                    _buildFormCard(),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'PBP E Group 12\nFaculty of Computer Science\nUniversity of Indonesia',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
+          if (_isSubmitting)
+            const Positioned.fill(
+              child: Stack(
+                children: [
+                  ModalBarrier(color: Color(0x73000000), dismissible: false),
+                  Center(
+                    child: CircularProgressIndicator(color: AppColors.primary1),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -270,6 +338,7 @@ class _AuthPageState extends State<AuthPage> {
               label: 'Username',
               hint: 'Enter Your Username',
               keyName: 'auth_username',
+              controller: _usernameController,
               autofillHints: const [AutofillHints.username],
               validator: (value) => _requiredValidator(value, 'Username'),
             ),

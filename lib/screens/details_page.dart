@@ -17,7 +17,6 @@ class _DetailColors {
 /// Width of the number column in the steps list.
 const double _listIndent = 28;
 
-
 class RecipeDetailPage extends StatelessWidget {
   const RecipeDetailPage({
     super.key,
@@ -144,7 +143,10 @@ class RecipeDetailPage extends StatelessWidget {
                   errorBuilder: (context, error, stackTrace) {
                     debugPrint('Could not load image ${r.image}: $error');
                     return const Center(
-                      child: Icon(Icons.broken_image_outlined, color: Color(0xFF71817B)),
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Color(0xFF71817B),
+                      ),
                     );
                   },
                 ),

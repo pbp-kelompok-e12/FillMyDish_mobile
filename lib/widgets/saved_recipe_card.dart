@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/saved_recipe.dart';
 import '../theme/app_colors.dart';
 
@@ -17,8 +18,7 @@ class SavedRecipeCard extends StatefulWidget {
   });
 
   @override
-  State<SavedRecipeCard> createState() =>
-      _SavedRecipeCardState();
+  State<SavedRecipeCard> createState() => _SavedRecipeCardState();
 }
 
 class _SavedRecipeCardState extends State<SavedRecipeCard> {
@@ -44,9 +44,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
         padding: const EdgeInsets.all(10),
 
         decoration: BoxDecoration(
-          color: _isHovered
-              ? AppColors.recipeCardHover
-              : AppColors.recipeCard,
+          color: _isHovered ? AppColors.recipeCardHover : AppColors.recipeCard,
           borderRadius: BorderRadius.circular(8),
         ),
 
@@ -99,9 +97,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
                     minHeight: 40,
                   ),
                   icon: Icon(
-                    recipe.isFavorite
-                        ? Icons.favorite
-                        : Icons.favorite_border,
+                    recipe.isFavorite ? Icons.favorite : Icons.favorite_border,
                     color: recipe.isFavorite
                         ? AppColors.favorite
                         : Colors.white,
@@ -113,10 +109,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
 
             // Kategori
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: 2,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4),
@@ -139,10 +132,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
               recipe.description,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
 
             const SizedBox(height: 4),
@@ -159,10 +149,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(0, 32),
                     ),
-                    child: const Text(
-                      'Edit',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                    child: const Text('Edit', style: TextStyle(fontSize: 11)),
                   ),
                 ),
 
@@ -177,10 +164,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(0, 32),
                     ),
-                    child: const Text(
-                      'Delete',
-                      style: TextStyle(fontSize: 11),
-                    ),
+                    child: const Text('Delete', style: TextStyle(fontSize: 11)),
                   ),
                 ),
               ],
@@ -195,10 +179,7 @@ class _SavedRecipeCardState extends State<SavedRecipeCard> {
 class SavedRecipeImage extends StatelessWidget {
   final String imageUrl;
 
-  const SavedRecipeImage(
-    this.imageUrl, {
-    super.key,
-  });
+  const SavedRecipeImage(this.imageUrl, {super.key});
 
   @override
   Widget build(BuildContext context) {
