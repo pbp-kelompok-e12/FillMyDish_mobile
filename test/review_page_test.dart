@@ -27,6 +27,7 @@ void main() {
 
     expect(find.text('Great app'), findsOneWidget);
     expect(find.byTooltip('Show menu'), findsNothing);
+    expect(find.text('My Reviews'), findsNothing);
   });
 
   testWidgets('An unexpected refresh response shows Retry', (tester) async {
