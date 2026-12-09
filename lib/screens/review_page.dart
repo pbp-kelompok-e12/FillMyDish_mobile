@@ -293,12 +293,20 @@ class _ReviewPageState extends State<ReviewPage> {
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      if (reviews.isEmpty)
+                      if (reviews.isEmpty && _starFilter != 0)
+                        Column(
+                          children: [
+                            const Text('No reviews match this rating.'),
+                            TextButton(
+                              onPressed: () => setState(() => _starFilter = 0),
+                              child: const Text('Clear rating filter'),
+                            ),
+                          ],
+                        )
+                      else if (reviews.isEmpty)
                         Center(
                           child: Text(
-                            _starFilter != 0
-                                ? 'No reviews match this rating.'
-                                : _showMine
+                            _showMine
                                 ? 'You haven’t posted any reviews yet.'
                                 : 'No reviews yet.',
                           ),
