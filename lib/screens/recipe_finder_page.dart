@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import './results_loader.dart';
+
 /// Colors taken from the web finder card (input.css).
 class _FinderColors {
   static const Color label = Color(0xFF5C4B00);
@@ -27,10 +28,10 @@ class RecipeSearchQuery {
   /// Query parameters for `GET /api/recipes/`. Empty lists are left out, like
   /// the web form, which disables empty hidden inputs before submitting.
   Map<String, String> toQueryParameters() => {
-        'ingredients': ingredients.join(','),
-        if (exclude.isNotEmpty) 'exclude': exclude.join(','),
-        if (tools.isNotEmpty) 'tools': tools.join(','),
-      };
+    'ingredients': ingredients.join(','),
+    if (exclude.isNotEmpty) 'exclude': exclude.join(','),
+    if (tools.isNotEmpty) 'tools': tools.join(','),
+  };
 }
 
 /// One group of inputs (Ingredients, Exclude Ingredients or Tools): the
@@ -90,7 +91,6 @@ class InputPage extends StatefulWidget {
 
   final VoidCallback? onViewSaved;
 
-
   @override
   State<InputPage> createState() => _InputPageState();
 }
@@ -105,10 +105,7 @@ class _InputPageState extends State<InputPage> {
     label: 'Exclude Ingredients',
     addHint: 'Add Ingredient to Exclude...',
   );
-  final _tools = _FieldGroup(
-    label: 'Tools',
-    addHint: 'Add New Tool...',
-  );
+  final _tools = _FieldGroup(label: 'Tools', addHint: 'Add New Tool...');
 
   String? _ingredientsError;
   String? _excludeError;
@@ -162,8 +159,9 @@ class _InputPageState extends State<InputPage> {
 
     // The same item can't be both included and excluded.
     final included = ingredients.map((v) => v.toLowerCase()).toSet();
-    final clash =
-        exclude.where((v) => included.contains(v.toLowerCase())).toList();
+    final clash = exclude
+        .where((v) => included.contains(v.toLowerCase()))
+        .toList();
     if (clash.isNotEmpty) {
       setState(() {
         _excludeError = '"${clash.first}" is also in your ingredients.';
@@ -201,6 +199,7 @@ class _InputPageState extends State<InputPage> {
     //
     // Then delete the `onSearch` parameter and its doc comment above, since
     // nothing needs to be passed in any more. (Add the import for the loader.)
+<<<<<<< HEAD
     final viewSaved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ResultsLoader(query: query),
@@ -210,8 +209,11 @@ class _InputPageState extends State<InputPage> {
     if (viewSaved == true && mounted) {
       widget.onViewSaved?.call();
     }
+=======
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ResultsLoader(query: query)));
+>>>>>>> origin/dev
   }
-  
 
   @override
   Widget build(BuildContext context) {
@@ -330,9 +332,9 @@ class _InputPageState extends State<InputPage> {
     VoidCallback? onEditingComplete,
   }) {
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: color, width: width),
-        );
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: color, width: width),
+    );
 
     return TextField(
       key: key,
@@ -349,8 +351,10 @@ class _InputPageState extends State<InputPage> {
         fillColor: _FinderColors.inputBg,
         hintText: hint,
         hintStyle: const TextStyle(color: _FinderColors.hint),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 12,
+        ),
         border: border(_FinderColors.inputBorder, 1),
         enabledBorder: border(_FinderColors.inputBorder, 1),
         focusedBorder: border(AppColors.primary1, 2),

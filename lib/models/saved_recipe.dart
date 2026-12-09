@@ -29,10 +29,7 @@ class SavedRecipe {
     this.detail,
   });
 
-  SavedRecipe copyWith({
-    bool? isFavorite,
-    String? mealCategory,
-  }) {
+  SavedRecipe copyWith({bool? isFavorite, String? mealCategory}) {
     return SavedRecipe(
       id: id,
       name: name,
@@ -63,7 +60,4 @@ class SavedRecipe {
       : null,
     );
   }
-  
 }
-
-

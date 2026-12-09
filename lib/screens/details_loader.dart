@@ -58,6 +58,7 @@ class _RecipeDetailLoaderState
         _recipe = recipe;
       });
     } on ApiException catch (e) {
+<<<<<<< HEAD
       if (!mounted) return;
 
       setState(() {
@@ -71,6 +72,17 @@ class _RecipeDetailLoaderState
       setState(() {
         _error = e.toString();
       });
+=======
+      if (mounted) {
+        setState(
+          () => _error = e.statusCode == 404
+              ? 'Could not find recipe with id ${widget.recipeId}.'
+              : 'Fetch details failed (${e.statusCode}).',
+        );
+      }
+    } on NetworkException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+>>>>>>> origin/dev
     } finally {
       if (mounted) {
         setState(() {
@@ -128,10 +140,8 @@ class _RecipeDetailLoaderState
         }
       },
 
-      onOpenSource: (url) => launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      ),
+      onOpenSource: (url) =>
+          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
     );
   }
 }

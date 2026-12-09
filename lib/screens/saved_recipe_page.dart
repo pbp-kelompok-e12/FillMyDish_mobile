@@ -44,11 +44,7 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          SavedRecipeService.errorMessage(error),
-        ),
-      ),
+      SnackBar(content: Text(SavedRecipeService.errorMessage(error))),
     );
   }
 
@@ -56,9 +52,7 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   void initState() {
     super.initState();
 
-    _service = SavedRecipeService(
-      context.read<AuthState>(),
-    );
+    _service = SavedRecipeService(context.read<AuthState>());
 
     _loadRecipes();
   }
@@ -106,18 +100,13 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
 
   Future<void> _toggleFavorite(SavedRecipe recipe) async {
     try {
-      final updatedRecipe = await _service.update(
-        recipe.id,
-        {
-          'is_favorite': !recipe.isFavorite,
-        },
-      );
+      final updatedRecipe = await _service.update(recipe.id, {
+        'is_favorite': !recipe.isFavorite,
+      });
 
       if (!mounted) return;
 
-      final index = _recipes.indexWhere(
-        (item) => item.id == recipe.id,
-      );
+      final index = _recipes.indexWhere((item) => item.id == recipe.id);
 
       if (index == -1) return;
 
@@ -133,27 +122,20 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
     final editedRecipe = await showDialog<SavedRecipe>(
       context: context,
       builder: (context) {
-        return EditSavedRecipePage(
-          recipe: recipe,
-        );
+        return EditSavedRecipePage(recipe: recipe);
       },
     );
 
     if (!mounted || editedRecipe == null) return;
 
     try {
-      final updatedRecipe = await _service.update(
-        recipe.id,
-        {
-          'meal_category': editedRecipe.mealCategory,
-        },
-      );
+      final updatedRecipe = await _service.update(recipe.id, {
+        'meal_category': editedRecipe.mealCategory,
+      });
 
       if (!mounted) return;
 
-      final index = _recipes.indexWhere(
-        (item) => item.id == recipe.id,
-      );
+      final index = _recipes.indexWhere((item) => item.id == recipe.id);
 
       if (index == -1) return;
 
@@ -204,9 +186,7 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
+      return const Center(child: CircularProgressIndicator());
     }
 
     if (_errorMessage != null) {
@@ -216,10 +196,7 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
           children: [
             Text(_errorMessage!),
             const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _loadRecipes,
-              child: const Text('Retry'),
-            ),
+            ElevatedButton(onPressed: _loadRecipes, child: const Text('Retry')),
           ],
         ),
       );
@@ -368,18 +345,13 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
 class EditSavedRecipePage extends StatefulWidget {
   final SavedRecipe recipe;
 
-  const EditSavedRecipePage({
-    super.key,
-    required this.recipe,
-  });
+  const EditSavedRecipePage({super.key, required this.recipe});
 
   @override
-  State<EditSavedRecipePage> createState() =>
-      _EditSavedRecipePageState();
+  State<EditSavedRecipePage> createState() => _EditSavedRecipePageState();
 }
 
-class _EditSavedRecipePageState
-    extends State<EditSavedRecipePage> {
+class _EditSavedRecipePageState extends State<EditSavedRecipePage> {
   late String _mealCategory;
 
   final List<String> _categories = [
@@ -398,9 +370,7 @@ class _EditSavedRecipePageState
   }
 
   void _saveChanges() {
-    final updatedRecipe = widget.recipe.copyWith(
-      mealCategory: _mealCategory,
-    );
+    final updatedRecipe = widget.recipe.copyWith(mealCategory: _mealCategory);
 
     Navigator.pop(context, updatedRecipe);
   }
@@ -412,9 +382,7 @@ class _EditSavedRecipePageState
 
       title: const Text(
         'Edit Saved Recipe',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(fontWeight: FontWeight.bold),
       ),
 
       content: SingleChildScrollView(
@@ -424,10 +392,7 @@ class _EditSavedRecipePageState
           children: [
             Text(
               widget.recipe.name,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -438,9 +403,7 @@ class _EditSavedRecipePageState
 
             const Text(
               'Meal Category',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -470,12 +433,8 @@ class _EditSavedRecipePageState
           child: const Text('Cancel'),
         ),
 
-        ElevatedButton(
-          onPressed: _saveChanges,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _saveChanges, child: const Text('Save')),
       ],
     );
   }
-
 }

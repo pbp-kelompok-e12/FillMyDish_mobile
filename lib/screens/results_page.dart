@@ -140,7 +140,9 @@ class ResultsPage extends StatelessWidget {
               ),
             ),
           );
-          if (i + columns < recipes.length) rows.add(const SizedBox(height: gap));
+          if (i + columns < recipes.length) {
+            rows.add(const SizedBox(height: gap));
+          }
         }
 
         return Column(children: rows);
@@ -181,11 +183,7 @@ class _StatusBox extends StatelessWidget {
 }
 
 class _RecipeCard extends StatelessWidget {
-  const _RecipeCard({
-    required this.recipe,
-    required this.width,
-    this.onTap,
-  });
+  const _RecipeCard({required this.recipe, required this.width, this.onTap});
 
   final RecipeSummary recipe;
 
@@ -227,16 +225,22 @@ class _RecipeCard extends StatelessWidget {
                         ? null
                         : Image.network(
                             recipe.image,
-                            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                            webHtmlElementStrategy:
+                                WebHtmlElementStrategy.fallback,
                             fit: BoxFit.cover,
                             width: double.infinity,
                             height: double.infinity,
                             semanticLabel: recipe.title,
                             // Keep the light placeholder if the image fails.
                             errorBuilder: (context, error, stackTrace) {
-                              debugPrint('Could not load image ${recipe.image}: $error');
+                              debugPrint(
+                                'Could not load image ${recipe.image}: $error',
+                              );
                               return const Center(
-                                child: Icon(Icons.broken_image_outlined, color: Color(0xFF71817B)),
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Color(0xFF71817B),
+                                ),
                               );
                             },
                           ),
