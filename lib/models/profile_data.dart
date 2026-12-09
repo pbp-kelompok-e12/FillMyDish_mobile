@@ -67,7 +67,12 @@ class ProfileData {
     'bio': bio,
     'connections': jsonEncode(
       connections
-          .map((connection) => {'platform': connection.platform, 'url': connection.url})
+          .map(
+            (connection) => {
+              'platform': connection.platform,
+              'url': connection.url,
+            },
+          )
           .toList(),
     ),
   };

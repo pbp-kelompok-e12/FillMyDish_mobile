@@ -1,5 +1,5 @@
 import 'package:fillmydish_mobile/screens/details_loader.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fillmydish_mobile/models/recipe_summary.dart';
 import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
 import 'package:fillmydish_mobile/services/api_client.dart';

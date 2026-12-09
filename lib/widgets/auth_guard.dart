@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:fillmydish_mobile/screens/auth_page.dart';
 import 'package:fillmydish_mobile/services/auth_state.dart';
 import 'package:provider/provider.dart';

@@ -1,7 +1,7 @@
 import 'package:fillmydish_mobile/screens/logs_page.dart';
 import 'package:fillmydish_mobile/services/auth_state.dart';
 import 'package:fillmydish_mobile/widgets/auth_guard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../screens/home_page.dart';
