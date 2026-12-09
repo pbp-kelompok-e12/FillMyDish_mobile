@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/profile_data.dart';
+import '../services/auth_state.dart';
 import '../theme/app_colors.dart';
+import 'auth_page.dart';
 import 'edit_profile_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -43,6 +46,19 @@ class _ProfilePageState extends State<ProfilePage> {
         .showSnackBar(SnackBar(content: Text('Could not open $platform.')));
   }
 
+  Future<void> _openLogin() async {
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => const AuthPage()));
+  }
+
+  Future<void> _logout() async {
+    await context.read<AuthState>().logout();
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('You have been logged out.')));
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -59,22 +75,55 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   Align(
                     alignment: Alignment.centerRight,
-                    child: FilledButton(
-                      onPressed: _editProfile,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFCA40),
-                        foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(
-                          color: Color(0xFF806A00),
-                          width: 2,
+                    child: Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        FilledButton(
+                          key: const ValueKey('profile_edit'),
+                          onPressed: _editProfile,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFCA40),
+                            foregroundColor: AppColors.textPrimary,
+                            side: const BorderSide(
+                              color: Color(0xFF806A00),
+                              width: 2,
+                            ),
+                            minimumSize: const Size(120, 44),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text(
+                            'Edit',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
-                        minimumSize: const Size(120, 44),
-                        shape: const StadiumBorder(),
-                      ),
-                      child: const Text(
-                        'Edit',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
+                        Consumer<AuthState>(
+                          builder: (context, auth, _) {
+                            final isLoggedIn = auth.isLoggedIn;
+                            return OutlinedButton.icon(
+                              key: ValueKey(
+                                isLoggedIn ? 'profile_logout' : 'profile_login',
+                              ),
+                              onPressed: isLoggedIn ? _logout : _openLogin,
+                              icon: Icon(
+                                isLoggedIn ? Icons.logout : Icons.login,
+                              ),
+                              label: Text(isLoggedIn ? 'Logout' : 'Login'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.textPrimary,
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(
+                                  color: Color(0xFF806A00),
+                                  width: 2,
+                                ),
+                                minimumSize: const Size(120, 44),
+                                shape: const StadiumBorder(),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
