@@ -199,7 +199,6 @@ class _InputPageState extends State<InputPage> {
     //
     // Then delete the `onSearch` parameter and its doc comment above, since
     // nothing needs to be passed in any more. (Add the import for the loader.)
-<<<<<<< HEAD
     final viewSaved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ResultsLoader(query: query),
@@ -209,10 +208,6 @@ class _InputPageState extends State<InputPage> {
     if (viewSaved == true && mounted) {
       widget.onViewSaved?.call();
     }
-=======
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ResultsLoader(query: query)));
->>>>>>> origin/dev
   }
 
   @override
