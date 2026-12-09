@@ -108,6 +108,7 @@ class RecipeDetailPage extends StatelessWidget {
           decoration: const BoxDecoration(
             image: DecorationImage(
               image: AssetImage('assets/images/bg.png'),
+              scale: 4.0,
               fit: BoxFit.none,
               repeat: ImageRepeat.repeat,
               alignment: Alignment.topLeft,

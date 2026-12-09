@@ -110,7 +110,7 @@ class _MealPlanRecipeSelectionPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: AppColors.primary2,
         foregroundColor: Colors.white,
@@ -120,24 +120,54 @@ class _MealPlanRecipeSelectionPageState
               : 'Edit Meal List',
         ),
       ),
-      body: SafeArea(child: _buildBody()),
+      body: SafeArea(
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            image: DecorationImage(
+              image: AssetImage('assets/images/bg.png'),
+              scale: 4.0,
+              fit: BoxFit.none,
+              repeat: ImageRepeat.repeat,
+              alignment: Alignment.topLeft,
+            ),
+          ),
+          child: _buildBody(),
+        ),
+      ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
-        child: widget.existingPlan == null
-            ? _saveButton()
-            : Row(
-                children: [
-                  TextButton(
-                    onPressed: _isSaving ? null : () => Navigator.pop(context),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary1,
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            image: DecorationImage(
+              image: AssetImage('assets/images/bg.png'),
+              scale: 4.0,
+              fit: BoxFit.none,
+              repeat: ImageRepeat.repeat,
+              alignment: Alignment.topLeft,
+            ),
+          ),
+          padding: const EdgeInsets.all(16),
+          child: widget.existingPlan == null
+              ? _saveButton()
+              : Row(
+                  children: [
+                    TextButton(
+                      onPressed: _isSaving
+                          ? null
+                          : () => Navigator.pop(context),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.primary1,
+                      ),
+                      child: const Text('Cancel'),
                     ),
-                    child: const Text('Cancel'),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(child: _saveButton()),
-                ],
-              ),
+                    const SizedBox(width: 8),
+                    Expanded(child: _saveButton()),
+                  ],
+                ),
+        ),
       ),
     );
   }
