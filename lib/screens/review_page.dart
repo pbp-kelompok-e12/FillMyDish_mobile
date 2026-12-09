@@ -276,7 +276,13 @@ class _ReviewPageState extends State<ReviewPage> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
                       if (reviews.isEmpty)
-                        const Center(child: Text('No reviews yet.')),
+                        Center(
+                          child: Text(
+                            _showMine
+                                ? 'You haven’t posted any reviews yet.'
+                                : 'No reviews yet.',
+                          ),
+                        ),
                       for (final review in reviews)
                         Card(
                           color: AppColors.surface,
