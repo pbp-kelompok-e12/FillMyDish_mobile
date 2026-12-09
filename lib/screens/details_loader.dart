@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 class RecipeDetailLoader extends StatefulWidget {
   const RecipeDetailLoader({super.key, required this.recipeId});
   final int recipeId;
-  
+
   @override
   State<RecipeDetailLoader> createState() => _RecipeDetailLoaderState();
 }
@@ -38,9 +38,11 @@ class _RecipeDetailLoaderState extends State<RecipeDetailLoader> {
       if (mounted) setState(() => _recipe = recipe);
     } on ApiException catch (e) {
       if (mounted) {
-        setState(() => _error = e.statusCode == 404
-            ? 'Could not find recipe with id ${widget.recipeId}.'
-            : 'Fetch details failed (${e.statusCode}).');
+        setState(
+          () => _error = e.statusCode == 404
+              ? 'Could not find recipe with id ${widget.recipeId}.'
+              : 'Fetch details failed (${e.statusCode}).',
+        );
       }
     } on NetworkException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -68,7 +70,6 @@ class _RecipeDetailLoaderState extends State<RecipeDetailLoader> {
       },
       onOpenSource: (url) =>
           launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-          
     );
   }
 }

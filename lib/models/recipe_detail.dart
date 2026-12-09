@@ -42,10 +42,10 @@ class RecipeStep {
       text: (json['step'] as String?) ?? '',
       ingredients: raw is List
           ? raw
-              .whereType<Map<String, dynamic>>()
-              .map((e) => e['name'])
-              .whereType<String>()
-              .toList()
+                .whereType<Map<String, dynamic>>()
+                .map((e) => e['name'])
+                .whereType<String>()
+                .toList()
           : const [],
     );
   }
@@ -79,10 +79,7 @@ class RecipeDetail {
   final bool alreadySaved;
 
   factory RecipeDetail.fromJson(Map<String, dynamic> json) {
-    List<T> parseList<T>(
-      dynamic raw,
-      T Function(Map<String, dynamic>) parse,
-    ) {
+    List<T> parseList<T>(dynamic raw, T Function(Map<String, dynamic>) parse) {
       if (raw is! List) return const [];
       return raw.whereType<Map<String, dynamic>>().map(parse).toList();
     }

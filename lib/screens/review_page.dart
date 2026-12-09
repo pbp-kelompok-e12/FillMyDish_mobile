@@ -5,8 +5,6 @@ class ReviewPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Your reviews will appear here.'),
-    );
+    return const Center(child: Text('Your reviews will appear here.'));
   }
 }

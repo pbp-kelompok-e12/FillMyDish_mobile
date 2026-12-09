@@ -95,9 +95,9 @@ class _AuthPageState extends State<AuthPage> {
 
     try {
       await context.read<AuthState>().login(
-            _usernameController.text.trim(),
-            _passwordController.text,
-          );
+        _usernameController.text.trim(),
+        _passwordController.text,
+      );
       if (!mounted) return;
 
       final navigator = Navigator.of(context);
@@ -120,9 +120,8 @@ class _AuthPageState extends State<AuthPage> {
       }
     } on NetworkException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
       }
     }
   }

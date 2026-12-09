@@ -9,31 +9,21 @@ class SavedRecipeService {
 
   static const _path = '/api/saved-recipes/';
 
-  String get _token =>
-      auth.token ?? (throw const ApiException(401, ''));
+  String get _token => auth.token ?? (throw const ApiException(401, ''));
 
   // Mengambil daftar resep
   Future<List<SavedRecipe>> list() async {
-    final data = await auth.apiClient.requestJson(
-      'GET',
-      _path,
-      token: _token,
-    );
+    final data = await auth.apiClient.requestJson('GET', _path, token: _token);
 
     return (data as List)
-        .map((item) =>
-            SavedRecipe.fromJson(item as Map<String, dynamic>))
+        .map((item) => SavedRecipe.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
   // Mengambil detail resep
   Future<SavedRecipe> detail(int id) async {
     return SavedRecipe.fromJson(
-      await auth.apiClient.requestJson(
-        'GET',
-        '$_path$id/',
-        token: _token,
-      ),
+      await auth.apiClient.requestJson('GET', '$_path$id/', token: _token),
     );
   }
 
@@ -48,10 +38,7 @@ class SavedRecipeService {
   }
 
   // Mengubah favorite atau kategori
-  Future<SavedRecipe> update(
-    int id,
-    Map<String, Object> changes,
-  ) async {
+  Future<SavedRecipe> update(int id, Map<String, Object> changes) async {
     return SavedRecipe.fromJson(
       await auth.apiClient.requestJson(
         'PATCH',
@@ -64,11 +51,7 @@ class SavedRecipeService {
 
   // Menghapus resep
   Future<void> delete(int id) async {
-    await auth.apiClient.requestJson(
-      'DELETE',
-      '$_path$id/',
-      token: _token,
-    );
+    await auth.apiClient.requestJson('DELETE', '$_path$id/', token: _token);
   }
 
   // Menangani pesan error
@@ -78,8 +61,7 @@ class SavedRecipeService {
     }
 
     if (error is ApiException) {
-      if (error.statusCode == 401 ||
-          error.statusCode == 403) {
+      if (error.statusCode == 401 || error.statusCode == 403) {
         return 'Please sign in again.';
       }
 
