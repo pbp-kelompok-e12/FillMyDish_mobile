@@ -39,13 +39,40 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<LoginResult> obtainToken(String username, String password) async {
+  Future<LoginResult> obtainToken(String username, String password) {
+    return _postForLoginResult('/api/auth/token/', {
+      'username': username,
+      'password': password,
+    });
+  }
+
+  Future<LoginResult> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _postForLoginResult('/api/auth/register/', {
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'password1': password,
+      'password2': passwordConfirmation,
+    });
+  }
+
+  Future<LoginResult> googleLogin(String idToken) {
+    return _postForLoginResult('/api/auth/google/', {'id_token': idToken});
+  }
+
+  Future<LoginResult> _postForLoginResult(
+    String path,
+    Map<String, String> body,
+  ) async {
     try {
       final response = await _client
-          .post(
-            _uri('/api/auth/token/'),
-            body: {'username': username, 'password': password},
-          )
+          .post(_uri(path), body: body)
           .timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
       return LoginResult.fromJson(
