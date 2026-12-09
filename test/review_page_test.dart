@@ -46,7 +46,32 @@ void main() {
     );
     await _openPage(tester, api, token: 'test-token');
 
-    expect(find.text('Another review'), findsOneWidget);
+    double reviewPosition(String message) =>
+        tester.getTopLeft(find.text(message)).dy;
+
+    expect(
+      reviewPosition('Another review'),
+      lessThan(reviewPosition('My review')),
+    );
+
+    await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lowest rated').last);
+    await tester.pumpAndSettle();
+    expect(
+      reviewPosition('My review'),
+      lessThan(reviewPosition('Another review')),
+    );
+
+    await tester.tap(find.text('Lowest rated'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Highest rated').last);
+    await tester.pumpAndSettle();
+    expect(
+      reviewPosition('Another review'),
+      lessThan(reviewPosition('My review')),
+    );
+
     await tester.tap(find.text('My Reviews'));
     await tester.pumpAndSettle();
 

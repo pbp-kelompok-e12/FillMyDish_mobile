@@ -9,6 +9,16 @@ import '../services/auth_state.dart';
 import '../theme/app_colors.dart';
 import '../widgets/auth_guard.dart';
 
+enum _ReviewSort {
+  newest('Newest'),
+  highestRated('Highest rated'),
+  lowestRated('Lowest rated');
+
+  const _ReviewSort(this.label);
+
+  final String label;
+}
+
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key, this.apiClient});
 
@@ -26,6 +36,7 @@ class _ReviewPageState extends State<ReviewPage> {
   bool _saving = false;
   bool _showMine = false;
   int _starFilter = 0;
+  _ReviewSort _sort = _ReviewSort.newest;
 
   @override
   void didChangeDependencies() {
@@ -205,6 +216,18 @@ class _ReviewPageState extends State<ReviewPage> {
     }
   }
 
+  int _compareReviews(Review first, Review second) {
+    final ratingOrder = switch (_sort) {
+      _ReviewSort.newest => 0,
+      _ReviewSort.highestRated => second.rating.compareTo(first.rating),
+      _ReviewSort.lowestRated => first.rating.compareTo(second.rating),
+    };
+    if (ratingOrder != 0) return ratingOrder;
+
+    final dateOrder = second.createdAt.compareTo(first.createdAt);
+    return dateOrder == 0 ? second.id.compareTo(first.id) : dateOrder;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -239,17 +262,36 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
           Align(
             alignment: Alignment.centerLeft,
-            child: DropdownButton<int>(
-              value: _starFilter,
-              items: [
-                const DropdownMenuItem(value: 0, child: Text('All ratings')),
-                for (var stars = 1; stars <= 5; stars++)
-                  DropdownMenuItem(
-                    value: stars,
-                    child: Text(stars == 1 ? '1 star' : '$stars stars'),
-                  ),
+            child: Wrap(
+              spacing: 16,
+              children: [
+                DropdownButton<int>(
+                  value: _starFilter,
+                  items: [
+                    const DropdownMenuItem(
+                      value: 0,
+                      child: Text('All ratings'),
+                    ),
+                    for (var stars = 1; stars <= 5; stars++)
+                      DropdownMenuItem(
+                        value: stars,
+                        child: Text(stars == 1 ? '1 star' : '$stars stars'),
+                      ),
+                  ],
+                  onChanged: (stars) =>
+                      setState(() => _starFilter = stars ?? 0),
+                ),
+                DropdownButton<_ReviewSort>(
+                  value: _sort,
+                  items: [
+                    for (final sort in _ReviewSort.values)
+                      DropdownMenuItem(value: sort, child: Text(sort.label)),
+                  ],
+                  onChanged: (sort) {
+                    if (sort != null) setState(() => _sort = sort);
+                  },
+                ),
               ],
-              onChanged: (stars) => setState(() => _starFilter = stars ?? 0),
             ),
           ),
           const SizedBox(height: 12),
@@ -275,11 +317,16 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   );
                 }
-                final reviews = snapshot.requireData.where(
-                  (review) =>
-                      (!_showMine || review.isOwner) &&
-                      (_starFilter == 0 || review.rating == _starFilter),
-                );
+                final reviews =
+                    snapshot.requireData
+                        .where(
+                          (review) =>
+                              (!_showMine || review.isOwner) &&
+                              (_starFilter == 0 ||
+                                  review.rating == _starFilter),
+                        )
+                        .toList()
+                      ..sort(_compareReviews);
                 return RefreshIndicator(
                   onRefresh: () async {
                     final refresh = _fetchReviews();
