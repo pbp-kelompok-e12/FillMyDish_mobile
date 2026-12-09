@@ -51,15 +51,17 @@ void main() {
     expect(find.text('No reviews yet.'), findsOneWidget);
   });
 
-  testWidgets('Submitting a review posts JSON and reloads the list', (
+  testWidgets('A failed review submission keeps the draft for retry', (
     tester,
   ) async {
     Map<String, dynamic>? submitted;
+    var attempts = 0;
     final api = ApiClient(
       client: MockClient((request) async {
         expect(request.url.path, '/api/review/');
         expect(request.headers['authorization'], 'Token test-token');
         if (request.method == 'POST') {
+          if (++attempts == 1) return http.Response('{}', 503);
           submitted = jsonDecode(request.body) as Map<String, dynamic>;
           return http.Response('{}', 201);
         }
@@ -86,6 +88,13 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Could not save the review. Try again.'), findsOneWidget);
+    expect(find.text('Great app'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(attempts, 2);
     expect(submitted, {'message': 'Great app', 'rating': 5});
     expect(find.text('Great app'), findsOneWidget);
     expect(find.byType(PopupMenuButton<String>), findsOneWidget);

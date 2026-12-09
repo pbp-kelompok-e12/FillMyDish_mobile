@@ -59,63 +59,103 @@ class _ReviewPageState extends State<ReviewPage> {
     final formKey = GlobalKey<FormState>();
     var message = review?.message ?? '';
     var rating = review?.rating ?? 5;
-    final body = await showDialog<Map<String, Object>>(
+    var submitting = false;
+    String? error;
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(review == null ? 'Write a review' : 'Edit review'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: rating,
-                  decoration: const InputDecoration(labelText: 'Rating'),
-                  items: [
-                    for (var value = 1; value <= 5; value++)
-                      DropdownMenuItem(value: value, child: Text('$value / 5')),
+      barrierDismissible: false,
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => PopScope(
+          canPop: !submitting,
+          child: AlertDialog(
+            title: Text(review == null ? 'Write a review' : 'Edit review'),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<int>(
+                      initialValue: review?.rating ?? 5,
+                      decoration: const InputDecoration(labelText: 'Rating'),
+                      items: [
+                        for (var value = 1; value <= 5; value++)
+                          DropdownMenuItem(
+                            value: value,
+                            child: Text('$value / 5'),
+                          ),
+                      ],
+                      onChanged: submitting
+                          ? null
+                          : (value) => rating = value ?? rating,
+                    ),
+                    TextFormField(
+                      initialValue: review?.message ?? '',
+                      readOnly: submitting,
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: const InputDecoration(labelText: 'Review'),
+                      onChanged: (value) => message = value,
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? 'Enter a review.'
+                          : null,
+                    ),
+                    if (error != null) Text(error!),
                   ],
-                  onChanged: (value) => rating = value ?? rating,
                 ),
-                TextFormField(
-                  initialValue: message,
-                  minLines: 3,
-                  maxLines: 5,
-                  decoration: const InputDecoration(labelText: 'Review'),
-                  onChanged: (value) => message = value,
-                  validator: (value) =>
-                      (value ?? '').trim().isEmpty ? 'Enter a review.' : null,
-                ),
-              ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: submitting
+                    ? null
+                    : () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        if (submitting || !formKey.currentState!.validate()) {
+                          return;
+                        }
+                        setDialogState(() {
+                          submitting = true;
+                          error = null;
+                        });
+                        final body = {
+                          'message': message.trim(),
+                          'rating': rating,
+                        };
+                        try {
+                          if (review == null) {
+                            await _api.post(_path, token: token, body: body);
+                          } else {
+                            await _api.patch(
+                              '$_path${review.id}/',
+                              token: token,
+                              body: body,
+                            );
+                          }
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext, true);
+                          }
+                        } on Exception {
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() {
+                            submitting = false;
+                            error = 'Could not save the review. Try again.';
+                          });
+                        }
+                      },
+                child: const Text('Save'),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.pop(dialogContext, {
-                'message': message.trim(),
-                'rating': rating,
-              });
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
-    if (!mounted || body == null) return;
-    await _mutate(
-      () => review == null
-          ? _api.post(_path, token: token, body: body)
-          : _api.patch('$_path${review.id}/', token: token, body: body),
-      'Could not save the review.',
-    );
+    if (mounted && saved == true) setState(() => _reviews = _fetchReviews());
   }
 
   Future<void> _deleteReview(Review review) async {
