@@ -57,6 +57,9 @@ class _ProfilePageState extends State<ProfilePage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('You have been logged out.')));
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+         builder: (_) => AuthPage(),
+       ));
   }
 
   @override
