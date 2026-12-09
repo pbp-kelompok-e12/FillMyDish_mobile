@@ -65,6 +65,14 @@ class _ReviewPageState extends State<ReviewPage> {
         .toList();
   }
 
+  Future<List<Review>> _reloadReviews() {
+    final reload = _fetchReviews();
+    setState(() {
+      _reviews = reload;
+    });
+    return reload;
+  }
+
   Future<void> _saveReview([Review? review]) async {
     final loggedIn = await ensureLoggedIn(context);
     if (!mounted || !loggedIn) return;
@@ -170,7 +178,7 @@ class _ReviewPageState extends State<ReviewPage> {
         ),
       ),
     );
-    if (mounted && saved == true) setState(() => _reviews = _fetchReviews());
+    if (mounted && saved == true) _reloadReviews();
   }
 
   Future<void> _deleteReview(Review review) async {
@@ -206,7 +214,7 @@ class _ReviewPageState extends State<ReviewPage> {
     setState(() => _saving = true);
     try {
       await request();
-      if (mounted) setState(() => _reviews = _fetchReviews());
+      if (mounted) _reloadReviews();
     } on Exception catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
@@ -315,8 +323,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       children: [
                         const Text('Could not load reviews.'),
                         TextButton(
-                          onPressed: () =>
-                              setState(() => _reviews = _fetchReviews()),
+                          onPressed: _reloadReviews,
                           child: const Text('Retry'),
                         ),
                       ],
@@ -335,8 +342,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       ..sort(_compareReviews);
                 return RefreshIndicator(
                   onRefresh: () async {
-                    final refresh = _fetchReviews();
-                    setState(() => _reviews = refresh);
+                    final refresh = _reloadReviews();
                     try {
                       await refresh;
                     } catch (_) {
