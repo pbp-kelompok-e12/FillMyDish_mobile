@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../models/saved_recipe.dart';
 import '../widgets/saved_recipe_card.dart';
 import '../theme/app_colors.dart';
-import 'recipe_detail_page.dart';
+import 'details_page.dart';
+import '../models/recipe_detail.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_state.dart';
 import '../services/saved_recipe_service.dart';
@@ -33,6 +35,7 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   List<SavedRecipe> _recipes = [];
 
   bool _isLoading = true;
+  bool _deleting = false;
   String? _errorMessage;
 
   late SavedRecipeService _service;
@@ -145,45 +148,26 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
   }
 
   Future<void> _deleteRecipe(SavedRecipe recipe) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Delete Recipe?'),
-
-          content: Text('Remove ${recipe.name} from saved recipes?'),
-
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context, false);
-              },
-              child: const Text('Cancel'),
-            ),
-
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context, true);
-              },
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted || confirmed != true) return;
+    if (_deleting) return;
+    setState(() => _deleting = true);
 
     try {
-      await _service.delete(recipe.id);
+      final confirmed = await confirmDeleteRecipe(context, recipe.name);
+      if (!mounted || !confirmed) return;
 
+      await _service.delete(recipe.id);
       if (!mounted) return;
 
       setState(() {
         _recipes.removeWhere((item) => item.id == recipe.id);
+        if (_selectedRecipe?.id == recipe.id) {
+          _selectedRecipe = null;
+        }
       });
     } catch (error) {
       _showError(error);
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -221,7 +205,33 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
     final selectedRecipe = _selectedRecipe;
 
     if (selectedRecipe != null) {
-      return RecipeDetailPage(recipe: selectedRecipe, onBack: _closeDetail);
+      final sourceDetail = selectedRecipe.detail;
+      final detail = RecipeDetail(
+        id: sourceDetail?.id ?? selectedRecipe.id,
+        title: sourceDetail?.title ?? selectedRecipe.name,
+        image: sourceDetail?.image ?? selectedRecipe.imageUrl,
+        summary: sourceDetail?.summary ?? selectedRecipe.description,
+        source: sourceDetail?.source ?? '',
+        nutrients: sourceDetail?.nutrients ?? const [],
+        steps: sourceDetail?.steps ??
+            selectedRecipe.steps.map(RecipeStep.fromJson).toList(),
+        alreadySaved: true,
+        savedRecipeId: selectedRecipe.id,
+      );
+
+      return RecipeDetailPage(
+        recipe: detail,
+        isLoggedIn: true,
+        saving: _deleting,
+
+        onBack: _closeDetail,
+        onViewSaved: _closeDetail,
+
+        onOpenSource: (url) => launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+        ),
+      );
     }
 
     final filteredRecipes = _filteredRecipes;

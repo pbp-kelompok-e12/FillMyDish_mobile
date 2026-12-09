@@ -92,7 +92,9 @@ class _AppScaffoldState extends State<AppScaffold> {
           child: _selectedIndex == 0
               ? HomePage(onFindRecipe: () => _openPage(1))
               : _selectedIndex == 1
-              ? const InputPage()
+              ? InputPage(
+                  onViewSaved: () => _openPage(2),
+                )
               : _selectedIndex == 2
               ? const SavedRecipePage()
               : _selectedIndex == 3
@@ -106,7 +108,6 @@ class _AppScaffoldState extends State<AppScaffold> {
               : Center(child: Text('Halaman ${_pages[_selectedIndex]}')),
         ),
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppColors.primary1,

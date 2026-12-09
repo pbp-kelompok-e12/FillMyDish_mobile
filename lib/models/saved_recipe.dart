@@ -1,3 +1,5 @@
+import 'recipe_detail.dart';
+
 class SavedRecipe {
   static const categories = {
     'breakfast': 'Breakfast',
@@ -14,6 +16,7 @@ class SavedRecipe {
   final String mealCategory;
   final bool isFavorite;
   final List<Map<String, dynamic>> steps;
+  final RecipeDetail? detail;
 
   const SavedRecipe({
     required this.id,
@@ -23,6 +26,7 @@ class SavedRecipe {
     required this.mealCategory,
     required this.isFavorite,
     this.steps = const [],
+    this.detail,
   });
 
   SavedRecipe copyWith({bool? isFavorite, String? mealCategory}) {
@@ -34,6 +38,7 @@ class SavedRecipe {
       mealCategory: mealCategory ?? this.mealCategory,
       isFavorite: isFavorite ?? this.isFavorite,
       steps: steps,
+      detail: detail,
     );
   }
 
@@ -50,6 +55,9 @@ class SavedRecipe {
       steps: (json['steps'] as List? ?? const [])
           .whereType<Map<String, dynamic>>()
           .toList(),
+      detail: json['detail'] is Map<String, dynamic>
+      ? RecipeDetail.fromJson(json['detail'])
+      : null,
     );
   }
 }
