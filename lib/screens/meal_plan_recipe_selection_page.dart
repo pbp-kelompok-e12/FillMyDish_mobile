@@ -203,7 +203,7 @@ class _MealPlanRecipeSelectionPageState
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _recipes.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final recipe = _recipes[index];
         final isSelected = _selectedRecipeIds.contains(recipe.id);
@@ -226,7 +226,7 @@ class _MealPlanRecipeSelectionPageState
                     : Image.network(
                         recipe.imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const ColoredBox(
+                        errorBuilder: (_, _, _) => const ColoredBox(
                           color: Color(0xFFF3F5F4),
                           child: Icon(Icons.broken_image_outlined, size: 32),
                         ),

@@ -52,7 +52,7 @@ class MealPlanApi {
     final body = <String, dynamic>{
       'title': title,
       'description': description,
-      if (recipeIds != null) 'recipe_ids': recipeIds,
+      'recipe_ids': ?recipeIds,
     };
     final response = await _client.patch(
       '$_collectionPath$id/',

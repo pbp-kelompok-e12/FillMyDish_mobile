@@ -291,7 +291,7 @@ class _MealPlanRecipeCardState extends State<_MealPlanRecipeCard> {
     return Image.network(
       recipe.imageUrl,
       fit: BoxFit.cover,
-      errorBuilder: (_, __, ___) => Container(
+      errorBuilder: (_, _, _) => Container(
         color: const Color(0xFFF3F5F4),
         alignment: Alignment.center,
         child: const Icon(

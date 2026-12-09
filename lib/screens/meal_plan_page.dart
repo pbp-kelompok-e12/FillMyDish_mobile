@@ -225,7 +225,7 @@ class _MealPlanPageState extends State<MealPlanPage> {
   Widget _buildPlanList() {
     return ListView.separated(
       itemCount: _plans.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final plan = _plans[index];
         return GestureDetector(
