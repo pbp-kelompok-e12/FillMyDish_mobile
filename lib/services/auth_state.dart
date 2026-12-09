@@ -10,7 +10,6 @@ class AuthState extends ChangeNotifier {
   String? _token;
   bool _isModerator = false;
   ApiClient get apiClient => _apiClient;
-
   String? get token => _token;
   bool get isModerator => _isModerator;
   bool get isLoggedIn => _token != null;
