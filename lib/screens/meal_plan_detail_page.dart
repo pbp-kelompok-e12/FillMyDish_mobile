@@ -96,7 +96,7 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.white,
       appBar: AppBar(
         backgroundColor: AppColors.primary2,
         foregroundColor: Colors.white,
@@ -106,8 +106,10 @@ class _MealPlanDetailPageState extends State<MealPlanDetailPage> {
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
+          color: Colors.white,
           image: DecorationImage(
             image: AssetImage('assets/images/bg.png'),
+            scale: 4.0,
             fit: BoxFit.none,
             repeat: ImageRepeat.repeat,
             alignment: Alignment.topLeft,
