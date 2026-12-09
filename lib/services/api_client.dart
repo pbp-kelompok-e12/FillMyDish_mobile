@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:fillmydish_mobile/config.dart';
 import 'package:fillmydish_mobile/models/login_result.dart';
+import 'package:fillmydish_mobile/models/profile_data.dart';
 import 'package:fillmydish_mobile/models/recipe_detail.dart';
 import 'package:fillmydish_mobile/models/recipe_summary.dart';
 import 'package:fillmydish_mobile/models/suspicious_log.dart';
@@ -67,6 +68,43 @@ class ApiClient {
 
   Future<LoginResult> googleLogin(String idToken) {
     return _postForLoginResult('/api/auth/google/', {'id_token': idToken});
+  }
+
+  Future<ProfileData> fetchProfile({required String token}) async {
+    final response = await get('/api/profile-page/', token: token);
+    return ProfileData.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<ProfileData> updateProfile(
+    ProfileData profile, {
+    required String token,
+  }) async {
+    final request = http.MultipartRequest('PATCH', _uri('/api/profile-page/'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        'Authorization': 'Token $token',
+      })
+      ..fields.addAll(profile.toMultipartFields());
+
+    final imageBytes = profile.profileImageBytes;
+    if (imageBytes != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'profile_image',
+          imageBytes,
+          filename: 'profile.jpg',
+        ),
+      );
+    }
+
+    final response = await _request(
+      () async => http.Response.fromStream(await _client.send(request)),
+    );
+    return ProfileData.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<LoginResult> _postForLoginResult(

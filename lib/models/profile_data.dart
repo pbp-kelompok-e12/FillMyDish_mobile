@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 class ProfileConnection {
@@ -16,6 +17,7 @@ class ProfileData {
     required this.bio,
     required this.connections,
     this.profileImageBytes,
+    this.profileImageUrl,
   });
 
   final String username;
@@ -25,46 +27,48 @@ class ProfileData {
   final String bio;
   final List<ProfileConnection> connections;
   final Uint8List? profileImageBytes;
+  final String? profileImageUrl;
 
-  static final sample = ProfileData(
-    username: 'tayanadhif',
-    fullName: 'Nadhif Aydin Adinandra',
-    email: 'tayanadhif@gmail.com',
-    dateOfBirth: DateTime(2007, 3, 17),
-    bio:
-        'Computer Science student at Universitas Indonesia interested in '
-        'programming, mathematics, and game development. Outside of academics, '
-        'I also create gaming content on YouTube, sharing gameplay, longplays, '
-        'and other gaming projects. Feel free to check out my channel and see '
-        'what I do beyond Fasilkom. I also enjoy exploring new technologies and '
-        'staying up-to-date with the latest trends in the tech world. My passion '
-        'for learning drives me to continuously improve my skills and contribute '
-        'to exciting projects.',
-    connections: const [
-      ProfileConnection(
-        platform: 'YouTube',
-        url: 'https://www.youtube.com/@tayanadhif',
-      ),
-      ProfileConnection(
-        platform: 'GitHub',
-        url: 'https://github.com/tayanadhif/',
-      ),
-      ProfileConnection(
-        platform: 'LinkedIn',
-        url: 'https://www.linkedin.com/in/nadhif-aydin-adinan',
-      ),
-      ProfileConnection(
-        platform: 'Instagram',
-        url: 'https://www.instagram.com/tayanadhif/',
-      ),
-      ProfileConnection(
-        platform: 'TikTok',
-        url: 'https://www.tiktok.com/@tayanadhif',
-      ),
-      ProfileConnection(
-        platform: 'Roblox',
-        url: 'https://www.roblox.com/id/users/2246698592/profile',
-      ),
-    ],
-  );
+  factory ProfileData.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['date_of_birth'] as String?;
+    final rawConnections = json['connections'];
+    return ProfileData(
+      username: json['username'] as String? ?? '',
+      fullName: json['full_name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+      dateOfBirth: rawDate == null || rawDate.isEmpty
+          ? null
+          : DateTime.tryParse(rawDate),
+      bio: json['bio'] as String? ?? '',
+      profileImageUrl: json['profile_image'] as String?,
+      connections: rawConnections is List
+          ? rawConnections
+                .whereType<Map<String, dynamic>>()
+                .map(
+                  (connection) => ProfileConnection(
+                    platform: connection['platform'] as String? ?? '',
+                    url: connection['url'] as String? ?? '',
+                  ),
+                )
+                .toList()
+          : const [],
+    );
+  }
+
+  Map<String, String> toMultipartFields() => {
+    'username': username,
+    'full_name': fullName,
+    'email': email,
+    'date_of_birth': dateOfBirth == null
+        ? ''
+        : '${dateOfBirth!.year.toString().padLeft(4, '0')}-'
+              '${dateOfBirth!.month.toString().padLeft(2, '0')}-'
+              '${dateOfBirth!.day.toString().padLeft(2, '0')}',
+    'bio': bio,
+    'connections': jsonEncode(
+      connections
+          .map((connection) => {'platform': connection.platform, 'url': connection.url})
+          .toList(),
+    ),
+  };
 }
