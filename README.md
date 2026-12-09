@@ -351,3 +351,11 @@ Operasi tulis menggunakan `Authorization: Token <token>`. Saat login, aplikasi j
 ### Penggunaan AI pada Review
 
 AI digunakan untuk membantu menghubungkan antarmuka Flutter dengan API Django, mengimplementasikan fitur ulasan, menambahkan filter dan pengurutan, menganalisis serta memperbaiki bug, dan membantu menyelesaikan konflik saat proses merge branch. Hasil bantuan AI ditinjau kembali selama pengembangan.
+
+### Video
+
+https://drive.google.com/file/d/1Y7Gbet81PW4F854ODueq2LPVhf9zkHdF/view?usp=sharing
+
+### APK
+
+https://github.com/pbp-kelompok-e12/FillMyDish_mobile/actions/runs/48343577542/artifacts/16305901327
