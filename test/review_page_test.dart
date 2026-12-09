@@ -27,17 +27,88 @@ void main() {
 
     expect(find.text('Great app'), findsOneWidget);
     expect(find.byTooltip('Show menu'), findsNothing);
+    expect(find.text('My Reviews'), findsNothing);
   });
 
-  testWidgets('Submitting a review posts JSON and reloads the list', (
+  testWidgets('My Reviews shows only reviews owned by the signed-in user', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      client: MockClient(
+        (_) async => http.Response(
+          '[{"id":1,"author":"Rona","message":"My review","rating":4,'
+          '"created_at":"2026-12-07T10:00:00Z","is_owner":true},'
+          '{"id":2,"author":"Naira","message":"Another review","rating":5,'
+          '"created_at":"2026-12-07T10:00:00Z","is_owner":false}]',
+          200,
+        ),
+      ),
+    );
+    await _openPage(tester, api, token: 'test-token');
+
+    expect(find.text('Another review'), findsOneWidget);
+    await tester.tap(find.text('My Reviews'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My review'), findsOneWidget);
+    expect(find.text('Another review'), findsNothing);
+
+    await tester.tap(find.text('All Reviews'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another review'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 stars').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My review'), findsNothing);
+    expect(find.text('Another review'), findsOneWidget);
+
+    await tester.tap(find.text('My Reviews'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another review'), findsNothing);
+    expect(find.text('No reviews match this rating.'), findsOneWidget);
+
+    await tester.tap(find.text('Clear rating filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('My review'), findsOneWidget);
+    expect(find.text('Another review'), findsNothing);
+  });
+
+  testWidgets('An unexpected refresh response shows Retry', (tester) async {
+    var body = '[]';
+    final api = ApiClient(
+      client: MockClient((_) async => http.Response(body, 200)),
+    );
+    await _openPage(tester, api);
+
+    body = '{"unexpected":true}';
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load reviews.'), findsOneWidget);
+
+    body = '[]';
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No reviews yet.'), findsOneWidget);
+  });
+
+  testWidgets('A failed review submission keeps the draft for retry', (
     tester,
   ) async {
     Map<String, dynamic>? submitted;
+    var attempts = 0;
     final api = ApiClient(
       client: MockClient((request) async {
         expect(request.url.path, '/api/review/');
         expect(request.headers['authorization'], 'Token test-token');
         if (request.method == 'POST') {
+          if (++attempts == 1) return http.Response('{}', 503);
           submitted = jsonDecode(request.body) as Map<String, dynamic>;
           return http.Response('{}', 201);
         }
@@ -64,6 +135,13 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Could not save the review. Try again.'), findsOneWidget);
+    expect(find.text('Great app'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(attempts, 2);
     expect(submitted, {'message': 'Great app', 'rating': 5});
     expect(find.text('Great app'), findsOneWidget);
     expect(find.byType(PopupMenuButton<String>), findsOneWidget);

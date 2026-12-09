@@ -24,6 +24,8 @@ class _ReviewPageState extends State<ReviewPage> {
   Future<List<Review>>? _reviews;
   String? _token;
   bool _saving = false;
+  bool _showMine = false;
+  int _starFilter = 0;
 
   @override
   void didChangeDependencies() {
@@ -31,6 +33,7 @@ class _ReviewPageState extends State<ReviewPage> {
     final token = Provider.of<AuthState>(context).token;
     if (_reviews == null || token != _token) {
       _token = token;
+      _showMine = false;
       _reviews = _fetchReviews();
     }
   }
@@ -59,63 +62,103 @@ class _ReviewPageState extends State<ReviewPage> {
     final formKey = GlobalKey<FormState>();
     var message = review?.message ?? '';
     var rating = review?.rating ?? 5;
-    final body = await showDialog<Map<String, Object>>(
+    var submitting = false;
+    String? error;
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(review == null ? 'Write a review' : 'Edit review'),
-        content: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<int>(
-                  initialValue: rating,
-                  decoration: const InputDecoration(labelText: 'Rating'),
-                  items: [
-                    for (var value = 1; value <= 5; value++)
-                      DropdownMenuItem(value: value, child: Text('$value / 5')),
+      barrierDismissible: false,
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => PopScope(
+          canPop: !submitting,
+          child: AlertDialog(
+            title: Text(review == null ? 'Write a review' : 'Edit review'),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<int>(
+                      initialValue: review?.rating ?? 5,
+                      decoration: const InputDecoration(labelText: 'Rating'),
+                      items: [
+                        for (var value = 1; value <= 5; value++)
+                          DropdownMenuItem(
+                            value: value,
+                            child: Text('$value / 5'),
+                          ),
+                      ],
+                      onChanged: submitting
+                          ? null
+                          : (value) => rating = value ?? rating,
+                    ),
+                    TextFormField(
+                      initialValue: review?.message ?? '',
+                      readOnly: submitting,
+                      minLines: 3,
+                      maxLines: 5,
+                      decoration: const InputDecoration(labelText: 'Review'),
+                      onChanged: (value) => message = value,
+                      validator: (value) => (value ?? '').trim().isEmpty
+                          ? 'Enter a review.'
+                          : null,
+                    ),
+                    if (error != null) Text(error!),
                   ],
-                  onChanged: (value) => rating = value ?? rating,
                 ),
-                TextFormField(
-                  initialValue: message,
-                  minLines: 3,
-                  maxLines: 5,
-                  decoration: const InputDecoration(labelText: 'Review'),
-                  onChanged: (value) => message = value,
-                  validator: (value) =>
-                      (value ?? '').trim().isEmpty ? 'Enter a review.' : null,
-                ),
-              ],
+              ),
             ),
+            actions: [
+              TextButton(
+                onPressed: submitting
+                    ? null
+                    : () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        if (submitting || !formKey.currentState!.validate()) {
+                          return;
+                        }
+                        setDialogState(() {
+                          submitting = true;
+                          error = null;
+                        });
+                        final body = {
+                          'message': message.trim(),
+                          'rating': rating,
+                        };
+                        try {
+                          if (review == null) {
+                            await _api.post(_path, token: token, body: body);
+                          } else {
+                            await _api.patch(
+                              '$_path${review.id}/',
+                              token: token,
+                              body: body,
+                            );
+                          }
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext, true);
+                          }
+                        } on Exception {
+                          if (!dialogContext.mounted) return;
+                          setDialogState(() {
+                            submitting = false;
+                            error = 'Could not save the review. Try again.';
+                          });
+                        }
+                      },
+                child: const Text('Save'),
+              ),
+            ],
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.pop(dialogContext, {
-                'message': message.trim(),
-                'rating': rating,
-              });
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
-    if (!mounted || body == null) return;
-    await _mutate(
-      () => review == null
-          ? _api.post(_path, token: token, body: body)
-          : _api.patch('$_path${review.id}/', token: token, body: body),
-      'Could not save the review.',
-    );
+    if (mounted && saved == true) setState(() => _reviews = _fetchReviews());
   }
 
   Future<void> _deleteReview(Review review) async {
@@ -175,6 +218,40 @@ class _ReviewPageState extends State<ReviewPage> {
             icon: const Icon(Icons.add),
             label: const Text('Write a review'),
           ),
+          if (_token != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All Reviews'),
+                    selected: !_showMine,
+                    onSelected: (_) => setState(() => _showMine = false),
+                  ),
+                  ChoiceChip(
+                    label: const Text('My Reviews'),
+                    selected: _showMine,
+                    onSelected: (_) => setState(() => _showMine = true),
+                  ),
+                ],
+              ),
+            ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DropdownButton<int>(
+              value: _starFilter,
+              items: [
+                const DropdownMenuItem(value: 0, child: Text('All ratings')),
+                for (var stars = 1; stars <= 5; stars++)
+                  DropdownMenuItem(
+                    value: stars,
+                    child: Text(stars == 1 ? '1 star' : '$stars stars'),
+                  ),
+              ],
+              onChanged: (stars) => setState(() => _starFilter = stars ?? 0),
+            ),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: FutureBuilder<List<Review>>(
@@ -198,22 +275,42 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   );
                 }
-                final reviews = snapshot.requireData;
+                final reviews = snapshot.requireData.where(
+                  (review) =>
+                      (!_showMine || review.isOwner) &&
+                      (_starFilter == 0 || review.rating == _starFilter),
+                );
                 return RefreshIndicator(
                   onRefresh: () async {
                     final refresh = _fetchReviews();
                     setState(() => _reviews = refresh);
                     try {
                       await refresh;
-                    } on Exception {
-                      // FutureBuilder shows the retry state.
+                    } catch (_) {
+                      // FutureBuilder displays errors from the same future.
                     }
                   },
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      if (reviews.isEmpty)
-                        const Center(child: Text('No reviews yet.')),
+                      if (reviews.isEmpty && _starFilter != 0)
+                        Column(
+                          children: [
+                            const Text('No reviews match this rating.'),
+                            TextButton(
+                              onPressed: () => setState(() => _starFilter = 0),
+                              child: const Text('Clear rating filter'),
+                            ),
+                          ],
+                        )
+                      else if (reviews.isEmpty)
+                        Center(
+                          child: Text(
+                            _showMine
+                                ? 'You haven’t posted any reviews yet.'
+                                : 'No reviews yet.',
+                          ),
+                        ),
                       for (final review in reviews)
                         Card(
                           color: AppColors.surface,
