@@ -11,7 +11,7 @@ class LoginResult {
     );
   }
 
-  String getToken(){
+  String getToken() {
     return token;
   }
 }

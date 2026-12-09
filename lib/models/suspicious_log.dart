@@ -5,9 +5,9 @@ enum LogStatus {
   cleared;
 
   static LogStatus parse(String? value) => LogStatus.values.firstWhere(
-        (s) => s.name == value,
-        orElse: () => LogStatus.waiting,
-      );
+    (s) => s.name == value,
+    orElse: () => LogStatus.waiting,
+  );
 }
 
 /// One entry of the moderation log. Matches an item returned by
@@ -43,7 +43,8 @@ class SuspiciousLog {
       // The server stores arguments as free-form JSON, so be forgiving.
       arguments: raw is List ? raw.map((e) => e.toString()).toList() : const [],
       status: status,
-      statusLabel: (json['status_display'] as String?) ??
+      statusLabel:
+          (json['status_display'] as String?) ??
           (status.name[0].toUpperCase() + status.name.substring(1)),
     );
   }

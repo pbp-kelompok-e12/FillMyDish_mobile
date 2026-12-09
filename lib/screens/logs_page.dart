@@ -412,7 +412,10 @@ class _MessageCard extends StatelessWidget {
                 backgroundColor: _LogColors.maroon,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: const StadiumBorder(),
                 textStyle: const TextStyle(
                   fontSize: 16,
@@ -438,14 +441,14 @@ class _ReviewDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     ButtonStyle decisionStyle() => ElevatedButton.styleFrom(
-          backgroundColor: _LogColors.maroon,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          minimumSize: const Size(96, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        );
+      backgroundColor: _LogColors.maroon,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      minimumSize: const Size(96, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    );
 
     return Dialog(
       backgroundColor: _LogColors.yellow,

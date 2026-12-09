@@ -3,6 +3,7 @@ import 'package:fillmydish_mobile/services/auth_state.dart';
 import 'package:fillmydish_mobile/widgets/auth_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../screens/home_page.dart';
 import '../screens/saved_recipe_page.dart';
 import '../screens/meal_plan_page.dart';
@@ -26,7 +27,7 @@ class _AppScaffoldState extends State<AppScaffold> {
     'Meal Plan',
     'Review',
     'Profile',
-    'Logs'
+    'Logs',
   ];
 
   int _selectedIndex = 0;
@@ -141,11 +142,8 @@ class _AppScaffoldState extends State<AppScaffold> {
             icon: Icon(Icons.person_outline),
             label: 'Profile',
           ),
-          if(context.read<AuthState>().isModerator)
-            BottomNavigationBarItem(
-              icon: Icon(Icons.article),
-              label: 'Logs',
-          ),
+          if (context.read<AuthState>().isModerator)
+            BottomNavigationBarItem(icon: Icon(Icons.article), label: 'Logs'),
         ],
       ),
     );

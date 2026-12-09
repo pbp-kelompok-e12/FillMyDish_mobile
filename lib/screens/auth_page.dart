@@ -251,7 +251,10 @@ class _AuthPageState extends State<AuthPage> {
             ),
             child: SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 28,
+                ),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 480),
@@ -298,7 +301,7 @@ class _AuthPageState extends State<AuthPage> {
                 ],
               ),
             ),
-        ]
+        ],
       ),
     );
   }
