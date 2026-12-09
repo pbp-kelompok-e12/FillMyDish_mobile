@@ -206,7 +206,8 @@ class _ReviewPageState extends State<ReviewPage> {
   }
 
   int _compareReviews(Review first, Review second) {
-    return second.createdAt.compareTo(first.createdAt);
+    final dateOrder = second.createdAt.compareTo(first.createdAt);
+    return dateOrder == 0 ? second.id.compareTo(first.id) : dateOrder;
   }
 
   @override
