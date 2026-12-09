@@ -1,10 +1,32 @@
-import 'package:flutter/material.dart';
-import 'widgets/app_scaffold.dart';
+import 'package:fillmydish_mobile/services/api_client.dart';
+import 'package:fillmydish_mobile/services/auth_state.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'screens/auth_page.dart';
 
 void main() {
-  runApp(const MaterialApp(
-    title: 'FillMyDish',
-    debugShowCheckedModeBanner: false,
-    home: AppScaffold(),
-  ));
+  runApp(MyApp(apiClient: ApiClient()));
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({required this.apiClient, super.key});
+
+  final ApiClient apiClient;
+
+  // This widget is the root of your application.
+  @override
+  Widget build(BuildContext context) {
+    return MultiProvider(
+      providers: [
+        Provider.value(value: apiClient),
+        ChangeNotifierProvider(create: (_) => AuthState(apiClient)),
+      ],
+      child: MaterialApp(
+        title: 'FillMyDish',
+        debugShowCheckedModeBanner: false,
+        home: const AuthPage(),
+      ),
+    );
+  }
 }
