@@ -25,6 +25,7 @@ class _ReviewPageState extends State<ReviewPage> {
   String? _token;
   bool _saving = false;
   bool _showMine = false;
+  int _starFilter = 0;
 
   @override
   void didChangeDependencies() {
@@ -236,6 +237,21 @@ class _ReviewPageState extends State<ReviewPage> {
                 ],
               ),
             ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: DropdownButton<int>(
+              value: _starFilter,
+              items: [
+                const DropdownMenuItem(value: 0, child: Text('All ratings')),
+                for (var stars = 1; stars <= 5; stars++)
+                  DropdownMenuItem(
+                    value: stars,
+                    child: Text(stars == 1 ? '1 star' : '$stars stars'),
+                  ),
+              ],
+              onChanged: (stars) => setState(() => _starFilter = stars ?? 0),
+            ),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: FutureBuilder<List<Review>>(
@@ -259,9 +275,11 @@ class _ReviewPageState extends State<ReviewPage> {
                     ),
                   );
                 }
-                final reviews = _showMine
-                    ? snapshot.requireData.where((review) => review.isOwner)
-                    : snapshot.requireData;
+                final reviews = snapshot.requireData.where(
+                  (review) =>
+                      (!_showMine || review.isOwner) &&
+                      (_starFilter == 0 || review.rating == _starFilter),
+                );
                 return RefreshIndicator(
                   onRefresh: () async {
                     final refresh = _fetchReviews();

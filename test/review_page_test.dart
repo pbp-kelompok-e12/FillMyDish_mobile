@@ -56,6 +56,18 @@ void main() {
     await tester.tap(find.text('All Reviews'));
     await tester.pumpAndSettle();
     expect(find.text('Another review'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5 stars').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My review'), findsNothing);
+    expect(find.text('Another review'), findsOneWidget);
+
+    await tester.tap(find.text('My Reviews'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another review'), findsNothing);
   });
 
   testWidgets('An unexpected refresh response shows Retry', (tester) async {
