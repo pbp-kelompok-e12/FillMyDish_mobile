@@ -1,3 +1,4 @@
+import 'package:fillmydish_mobile/models/login_result.dart';
 import 'package:flutter/foundation.dart';
 import 'package:fillmydish_mobile/services/api_client.dart';
 
@@ -7,14 +8,17 @@ class AuthState extends ChangeNotifier {
 
   final ApiClient _apiClient;
   String? _token;
-
+  bool _isModerator = false;
   ApiClient get apiClient => _apiClient;
 
   String? get token => _token;
+  bool get isModerator => _isModerator;
   bool get isLoggedIn => _token != null;
 
   Future<void> login(String username, String password) async {
-    _token = await _apiClient.obtainToken(username, password);
+    LoginResult result = await _apiClient.obtainToken(username, password);
+    _token = result.token;
+    _isModerator = result.isModerator;
     notifyListeners();
   }
 
@@ -29,6 +33,7 @@ class AuthState extends ChangeNotifier {
       debugPrint('Logout request failed (network?): $e');
     } finally {
       _token = null;
+      _isModerator = false;
       notifyListeners();
     }
   }

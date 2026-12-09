@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
+import 'package:fillmydish_mobile/models/login_result.dart';
+import 'package:fillmydish_mobile/models/suspicious_log.dart';
 import 'package:http/http.dart' as http;
 import 'package:fillmydish_mobile/config.dart';
 import 'package:fillmydish_mobile/models/recipe_summary.dart';
@@ -46,7 +47,9 @@ class ApiClient {
           )
           .timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
-      return jsonDecode(response.body)['token'] as String;
+      return LoginResult.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
     } on SocketException {
       // No internet, DNS failure, server unreachable
       throw NetworkException('No internet connection');
@@ -158,6 +161,59 @@ class ApiClient {
     } on HandshakeException {
       // SSL/TLS problems
       throw NetworkException('Secure connection failed');
+    }
+  }
+  Future<List<SuspiciousLog>> fetchLogs({required String token}) async {
+    try{
+      final response = await _client.get(
+        Uri.parse('$baseUrl/api/logs/'),
+        headers: {'Authorization': 'Token $token'},
+      );
+      _ensureSuccess(response); 
+      final data = jsonDecode(response.body) as List;
+      return data
+        .map((e) => SuspiciousLog.fromJson(e as Map<String, dynamic>))
+        .toList();
+    } on SocketException {
+    // No internet, DNS failure, server unreachable
+        throw NetworkException('No internet connection');
+    } on TimeoutException {
+        throw NetworkException('The request timed out');
+    } on http.ClientException catch (e) {
+      // Thrown by the http package (always on web, sometimes on mobile)
+        throw NetworkException('Connection failed: ${e.message}');
+    } on HandshakeException {
+      // SSL/TLS problems
+        throw NetworkException('Secure connection failed');
+    }
+  }
+  Future<SuspiciousLog> review(
+    int id,
+    LogStatus status, {
+    required String token,
+  }) async {
+    assert(status != LogStatus.waiting, 'A review must clear or flag.');
+    try{
+      final response = await _client.post(
+        Uri.parse('$baseUrl/api/logs/$id/review/'),
+        headers: {'Authorization': 'Token $token','Content-Type': 'application/json',},
+        body: jsonEncode({'status': status.name}),
+      );
+      _ensureSuccess(response); 
+      return SuspiciousLog.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    } on SocketException {
+    // No internet, DNS failure, server unreachable
+        throw NetworkException('No internet connection');
+    } on TimeoutException {
+        throw NetworkException('The request timed out');
+    } on http.ClientException catch (e) {
+      // Thrown by the http package (always on web, sometimes on mobile)
+        throw NetworkException('Connection failed: ${e.message}');
+    } on HandshakeException {
+      // SSL/TLS problems
+        throw NetworkException('Secure connection failed');
     }
   }
 }

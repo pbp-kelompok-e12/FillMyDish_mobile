@@ -113,6 +113,8 @@ class _AuthPageState extends State<AuthPage> {
             content: Text(
               error.statusCode == 400 || error.statusCode == 401
                   ? 'Unable to log in with the provided credentials.'
+                  : error.statusCode == 403
+                  ? 'This account has been banned'
                   : 'Server error (${error.statusCode}). Please try again later.',
             ),
           ),
