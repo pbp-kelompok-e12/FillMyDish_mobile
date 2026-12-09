@@ -91,7 +91,7 @@ Referensi layanan resep eksternal: [Spoonacular Food API](https://spoonacular.co
 
 ## APK
 
-Tautan APK dapat ditambahkan setelah Checkpoint 1. APK belum disertakan pada README ini.
+[Download APK](https://github.com/pbp-kelompok-e12/FillMyDish_mobile/actions/runs/48343577542/artifacts/16305901327)
 
 ## Menjalankan Aplikasi
 
@@ -356,6 +356,3 @@ AI digunakan untuk membantu menghubungkan antarmuka Flutter dengan API Django, m
 
 https://drive.google.com/file/d/1Y7Gbet81PW4F854ODueq2LPVhf9zkHdF/view?usp=sharing
 
-### APK
-
-https://github.com/pbp-kelompok-e12/FillMyDish_mobile/actions/runs/48343577542/artifacts/16305901327
