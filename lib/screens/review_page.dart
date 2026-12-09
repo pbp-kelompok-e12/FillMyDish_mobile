@@ -11,6 +11,7 @@ import '../widgets/auth_guard.dart';
 
 enum _ReviewSort {
   newest('Newest'),
+  oldest('Oldest'),
   highestRated('Highest rated'),
   lowestRated('Lowest rated');
 
@@ -218,14 +219,19 @@ class _ReviewPageState extends State<ReviewPage> {
 
   int _compareReviews(Review first, Review second) {
     final ratingOrder = switch (_sort) {
-      _ReviewSort.newest => 0,
+      _ReviewSort.newest || _ReviewSort.oldest => 0,
       _ReviewSort.highestRated => second.rating.compareTo(first.rating),
       _ReviewSort.lowestRated => first.rating.compareTo(second.rating),
     };
     if (ratingOrder != 0) return ratingOrder;
 
     final dateOrder = second.createdAt.compareTo(first.createdAt);
-    return dateOrder == 0 ? second.id.compareTo(first.id) : dateOrder;
+    final chronologicalOrder = dateOrder == 0
+        ? second.id.compareTo(first.id)
+        : dateOrder;
+    return _sort == _ReviewSort.oldest
+        ? -chronologicalOrder
+        : chronologicalOrder;
   }
 
   @override
