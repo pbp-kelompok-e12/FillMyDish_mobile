@@ -30,6 +30,34 @@ void main() {
     expect(find.text('My Reviews'), findsNothing);
   });
 
+  testWidgets('My Reviews shows only reviews owned by the signed-in user', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      client: MockClient(
+        (_) async => http.Response(
+          '[{"id":1,"author":"Rona","message":"My review","rating":4,'
+          '"created_at":"2026-12-07T10:00:00Z","is_owner":true},'
+          '{"id":2,"author":"Naira","message":"Another review","rating":5,'
+          '"created_at":"2026-12-07T10:00:00Z","is_owner":false}]',
+          200,
+        ),
+      ),
+    );
+    await _openPage(tester, api, token: 'test-token');
+
+    expect(find.text('Another review'), findsOneWidget);
+    await tester.tap(find.text('My Reviews'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('My review'), findsOneWidget);
+    expect(find.text('Another review'), findsNothing);
+
+    await tester.tap(find.text('All Reviews'));
+    await tester.pumpAndSettle();
+    expect(find.text('Another review'), findsOneWidget);
+  });
+
   testWidgets('An unexpected refresh response shows Retry', (tester) async {
     var body = '[]';
     final api = ApiClient(
