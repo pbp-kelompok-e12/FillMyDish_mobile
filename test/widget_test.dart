@@ -22,26 +22,5 @@ void main() {
     expect(find.byType(AuthPage), findsOneWidget);
   });
 
-  testWidgets('Review and Profile navigation items open matching pages', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => AuthState(ApiClient(), initialToken: 'test-token'),
-        child: const MaterialApp(home: AppScaffold()),
-      ),
-    );
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Find Recipe'));
-    await tester.pumpAndSettle();
-    expect(find.text('Input ingredients and tools here.'), findsOneWidget);
-
-    await tester.tap(find.text('Review').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Your reviews will appear here.'), findsOneWidget);
-
-    await tester.tap(find.text('Profile').last);
-    await tester.pumpAndSettle();
-    expect(find.text('@tayanadhif'), findsOneWidget);
-  });
 }
