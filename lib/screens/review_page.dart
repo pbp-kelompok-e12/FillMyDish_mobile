@@ -230,6 +230,15 @@ class _ReviewPageState extends State<ReviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    const filterDecoration = InputDecoration(
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      filled: true,
+      fillColor: AppColors.surface,
+      isDense: true,
+    );
+
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -260,38 +269,69 @@ class _ReviewPageState extends State<ReviewPage> {
                 ],
               ),
             ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Wrap(
-              spacing: 16,
-              children: [
-                DropdownButton<int>(
-                  value: _starFilter,
-                  items: [
-                    const DropdownMenuItem(
-                      value: 0,
-                      child: Text('All ratings'),
-                    ),
-                    for (var stars = 1; stars <= 5; stars++)
-                      DropdownMenuItem(
-                        value: stars,
-                        child: Text(stars == 1 ? '1 star' : '$stars stars'),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DropdownButtonHideUnderline(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(
+                      width: 148,
+                      child: InputDecorator(
+                        decoration: filterDecoration.copyWith(
+                          labelText: 'Rating',
+                        ),
+                        child: DropdownButton<int>(
+                          value: _starFilter,
+                          isDense: true,
+                          isExpanded: true,
+                          items: [
+                            const DropdownMenuItem(
+                              value: 0,
+                              child: Text('All ratings'),
+                            ),
+                            for (var stars = 1; stars <= 5; stars++)
+                              DropdownMenuItem(
+                                value: stars,
+                                child: Text(
+                                  stars == 1 ? '1 star' : '$stars stars',
+                                ),
+                              ),
+                          ],
+                          onChanged: (stars) =>
+                              setState(() => _starFilter = stars ?? 0),
+                        ),
                       ),
+                    ),
+                    SizedBox(
+                      width: 156,
+                      child: InputDecorator(
+                        decoration: filterDecoration.copyWith(
+                          labelText: 'Sort by',
+                        ),
+                        child: DropdownButton<_ReviewSort>(
+                          value: _sort,
+                          isDense: true,
+                          isExpanded: true,
+                          items: [
+                            for (final sort in _ReviewSort.values)
+                              DropdownMenuItem(
+                                value: sort,
+                                child: Text(sort.label),
+                              ),
+                          ],
+                          onChanged: (sort) {
+                            if (sort != null) setState(() => _sort = sort);
+                          },
+                        ),
+                      ),
+                    ),
                   ],
-                  onChanged: (stars) =>
-                      setState(() => _starFilter = stars ?? 0),
                 ),
-                DropdownButton<_ReviewSort>(
-                  value: _sort,
-                  items: [
-                    for (final sort in _ReviewSort.values)
-                      DropdownMenuItem(value: sort, child: Text(sort.label)),
-                  ],
-                  onChanged: (sort) {
-                    if (sort != null) setState(() => _sort = sort);
-                  },
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
