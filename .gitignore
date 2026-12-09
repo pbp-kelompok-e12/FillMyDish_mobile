@@ -223,3 +223,5 @@ app.*.symbols
 
 **/GeneratedPluginRegistrant.*
 **/generated_plugin_registrant.dart
+
+*.g.dart
