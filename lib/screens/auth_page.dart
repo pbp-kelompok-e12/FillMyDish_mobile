@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
@@ -8,7 +10,7 @@ import '../theme/app_colors.dart';
 import '../widgets/app_scaffold.dart';
 
 const _googleServerClientId =
-    '104840490816-nmpgj6tk43iumdcbbqqav5m9de6rt65o.apps.googleusercontent.com';
+    '104840490816-1sb4bm1rbikud624nfnhuslgn2tr1fap.apps.googleusercontent.com';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -20,6 +22,8 @@ class AuthPage extends StatefulWidget {
 class _AuthPageState extends State<AuthPage> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _fullNameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _isRegistering = false;
@@ -32,6 +36,8 @@ class _AuthPageState extends State<AuthPage> {
   @override
   void dispose() {
     _usernameController.dispose();
+    _emailController.dispose();
+    _fullNameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -41,6 +47,8 @@ class _AuthPageState extends State<AuthPage> {
     _formKey.currentState?.reset();
     _passwordController.clear();
     _confirmPasswordController.clear();
+    _emailController.clear();
+    _fullNameController.clear();
     setState(() {
       _isRegistering = isRegistering;
       _showPassword = false;
@@ -55,14 +63,59 @@ class _AuthPageState extends State<AuthPage> {
     return null;
   }
 
-  void _showAuthUnavailable() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Authentication is not connected yet.')),
-    );
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _apiErrorMessage(ApiException error) {
+    try {
+      final body = jsonDecode(error.message);
+      if (body is Map) {
+        final detail = body['detail'] ?? body['message'];
+        if (detail is String && detail.isNotEmpty) return detail;
+
+        final errors = body['errors'];
+        if (errors is Map) {
+          for (final fieldErrors in errors.values) {
+            if (fieldErrors is List && fieldErrors.isNotEmpty) {
+              final first = fieldErrors.first;
+              if (first is Map && first['message'] is String) {
+                return first['message'] as String;
+              }
+              if (first is String) return first;
+            }
+          }
+        }
+
+        final nonFieldErrors = body['non_field_errors'];
+        if (nonFieldErrors is List && nonFieldErrors.isNotEmpty) {
+          return nonFieldErrors.first.toString();
+        }
+      }
+    } on FormatException {
+      // Fall back to a status-based message for non-JSON responses.
+    }
+
+    return error.statusCode == 400 || error.statusCode == 401
+        ? 'Please check your account details and try again.'
+        : 'Server error (${error.statusCode}). Please try again later.';
+  }
+
+  void _finishAuthentication() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(true);
+    } else {
+      navigator.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const AppScaffold()),
+      );
+    }
   }
 
   Future<void> _continueWithGoogle() async {
-    if (_isSigningInWithGoogle) return;
+    if (_isSigningInWithGoogle || _isSubmitting) return;
+    final auth = context.read<AuthState>();
     setState(() => _isSigningInWithGoogle = true);
 
     try {
@@ -70,8 +123,19 @@ class _AuthPageState extends State<AuthPage> {
         serverClientId: _googleServerClientId,
       );
       await _googleSignInInitialization;
-      await GoogleSignIn.instance.authenticate();
-      if (mounted) _continueAsGuest();
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        if (mounted) {
+          _showMessage(
+            'Google did not provide an ID token. Check OAuth setup.',
+          );
+        }
+        return;
+      }
+
+      await auth.loginWithGoogleIdToken(idToken);
+      if (mounted) _finishAuthentication();
     } on GoogleSignInException catch (error) {
       if (mounted) {
         final message = switch (error.code) {
@@ -79,53 +143,46 @@ class _AuthPageState extends State<AuthPage> {
           GoogleSignInExceptionCode.clientConfigurationError => 'Google sign-in configuration is invalid. Check the Android OAuth setup.',
           _ => error.description ?? 'Google sign-in failed.',
         };
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        _showMessage(message);
       }
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(_apiErrorMessage(error));
+    } on NetworkException catch (error) {
+      if (mounted) _showMessage(error.message);
     } finally {
       if (mounted) setState(() => _isSigningInWithGoogle = false);
     }
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
-    if (_isRegistering) {
-      _showAuthUnavailable();
-      return;
-    }
+    if (_isSubmitting || _isSigningInWithGoogle) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _isSubmitting = true);
     try {
-      await context.read<AuthState>().login(
-        _usernameController.text.trim(),
-        _passwordController.text,
-      );
-      if (!mounted) return;
-
-      final navigator = Navigator.of(context);
-      if (navigator.canPop()) {
-        navigator.pop(true);
+      final auth = context.read<AuthState>();
+      if (_isRegistering) {
+        await auth.register(
+          username: _usernameController.text.trim(),
+          email: _emailController.text.trim(),
+          fullName: _fullNameController.text.trim(),
+          password: _passwordController.text,
+          passwordConfirmation: _confirmPasswordController.text,
+        );
       } else {
-        _continueAsGuest();
+        await auth.login(
+          _usernameController.text.trim(),
+          _passwordController.text,
+        );
       }
+      if (!mounted) return;
+      _finishAuthentication();
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error.statusCode == 400 || error.statusCode == 401
-                  ? 'Unable to log in with the provided credentials.'
-                  : error.statusCode == 403
-                  ? 'This account has been banned'
-                  : 'Server error (${error.statusCode}). Please try again later.',
-            ),
-          ),
-        );
+        _showMessage(_apiErrorMessage(error));
       }
     } on NetworkException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.message)));
+        _showMessage(error.message);
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -348,6 +405,7 @@ class _AuthPageState extends State<AuthPage> {
                 hint: 'Enter Your Email',
                 keyName: 'auth_email',
                 keyboardType: TextInputType.emailAddress,
+                controller: _emailController,
                 autofillHints: const [AutofillHints.email],
                 validator: (value) {
                   final requiredError = _requiredValidator(value, 'Email');
@@ -363,6 +421,7 @@ class _AuthPageState extends State<AuthPage> {
                 label: 'Full Name',
                 hint: 'Enter Your Full Name',
                 keyName: 'auth_full_name',
+                controller: _fullNameController,
                 autofillHints: const [AutofillHints.name],
                 validator: (value) => _requiredValidator(value, 'Full name'),
               ),
@@ -407,7 +466,9 @@ class _AuthPageState extends State<AuthPage> {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => _switchMode(!_isRegistering),
+                    onPressed: _isSubmitting || _isSigningInWithGoogle
+                        ? null
+                        : () => _switchMode(!_isRegistering),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary1,
                       side: const BorderSide(
@@ -422,13 +483,21 @@ class _AuthPageState extends State<AuthPage> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    onPressed: _submit,
+                    onPressed: _isSubmitting || _isSigningInWithGoogle
+                        ? null
+                        : _submit,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.primary1,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    child: Text(_isRegistering ? 'Create Account' : 'Login'),
+                    child: Text(
+                      _isSubmitting
+                          ? 'Please wait...'
+                          : _isRegistering
+                          ? 'Create Account'
+                          : 'Login',
+                    ),
                   ),
                 ),
               ],

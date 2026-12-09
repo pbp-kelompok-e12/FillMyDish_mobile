@@ -10,13 +10,38 @@ class AuthState extends ChangeNotifier {
   String? _token;
   bool _isModerator = false;
   ApiClient get apiClient => _apiClient;
-
   String? get token => _token;
   bool get isModerator => _isModerator;
   bool get isLoggedIn => _token != null;
 
   Future<void> login(String username, String password) async {
-    LoginResult result = await _apiClient.obtainToken(username, password);
+    final result = await _apiClient.obtainToken(username, password);
+    _acceptLoginResult(result);
+  }
+
+  Future<void> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    final result = await _apiClient.register(
+      username: username,
+      email: email,
+      fullName: fullName,
+      password: password,
+      passwordConfirmation: passwordConfirmation,
+    );
+    _acceptLoginResult(result);
+  }
+
+  Future<void> loginWithGoogleIdToken(String idToken) async {
+    final result = await _apiClient.googleLogin(idToken);
+    _acceptLoginResult(result);
+  }
+
+  void _acceptLoginResult(LoginResult result) {
     _token = result.token;
     _isModerator = result.isModerator;
     notifyListeners();

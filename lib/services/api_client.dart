@@ -1,14 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
-import 'package:fillmydish_mobile/models/login_result.dart';
-import 'package:fillmydish_mobile/models/suspicious_log.dart';
-import 'package:http/http.dart' as http;
 import 'package:fillmydish_mobile/config.dart';
-import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/models/login_result.dart';
 import 'package:fillmydish_mobile/models/recipe_detail.dart';
+import 'package:fillmydish_mobile/models/recipe_summary.dart';
+import 'package:fillmydish_mobile/models/suspicious_log.dart';
 import 'package:fillmydish_mobile/screens/recipe_finder_page.dart';
+import 'package:http/http.dart' as http;
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -23,13 +22,14 @@ class ApiException implements Exception {
 
 class NetworkException implements Exception {
   final String message;
+
   NetworkException(this.message);
 
   @override
   String toString() => message;
 }
 
-/// HTTP client for the MyPortfolio Django REST Framework backend.
+/// HTTP client for the FillMyDish Django REST Framework backend.
 class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
     : _client = client ?? http.Client();
@@ -39,13 +39,40 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<LoginResult> obtainToken(String username, String password) async {
+  Future<LoginResult> obtainToken(String username, String password) {
+    return _postForLoginResult('/api/auth/token/', {
+      'username': username,
+      'password': password,
+    });
+  }
+
+  Future<LoginResult> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _postForLoginResult('/api/auth/register/', {
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'password1': password,
+      'password2': passwordConfirmation,
+    });
+  }
+
+  Future<LoginResult> googleLogin(String idToken) {
+    return _postForLoginResult('/api/auth/google/', {'id_token': idToken});
+  }
+
+  Future<LoginResult> _postForLoginResult(
+    String path,
+    Map<String, String> body,
+  ) async {
     try {
       final response = await _client
-          .post(
-            _uri('/api/auth/token/'),
-            body: {'username': username, 'password': password},
-          )
+          .post(_uri(path), body: body)
           .timeout(const Duration(seconds: 15));
       _ensureSuccess(response);
       return LoginResult.fromJson(
@@ -66,11 +93,92 @@ class ApiClient {
   }
 
   Future<void> logout({required String token}) async {
-    final response = await _client.post(
-      _uri('/api/auth/logout/'),
-      headers: {'Authorization': 'Token $token'},
+    await post('/api/auth/logout/', token: token);
+  }
+
+  /// Sends an authenticated GET request and returns the successful response.
+  Future<http.Response> get(String path, {required String token}) {
+    return _request(() => _client.get(_uri(path), headers: _headers(token)));
+  }
+
+  /// Sends an authenticated JSON POST request and returns the response.
+  Future<http.Response> post(
+    String path, {
+    required String token,
+    Object? body,
+  }) {
+    return _request(
+      () => _client.post(
+        _uri(path),
+        headers: _headers(token, hasBody: body != null),
+        body: body == null ? null : jsonEncode(body),
+      ),
     );
-    _ensureSuccess(response);
+  }
+
+  /// Sends an authenticated JSON PUT request and returns the response.
+  Future<http.Response> put(
+    String path, {
+    required String token,
+    Object? body,
+  }) {
+    return _request(
+      () => _client.put(
+        _uri(path),
+        headers: _headers(token, hasBody: body != null),
+        body: body == null ? null : jsonEncode(body),
+      ),
+    );
+  }
+
+  /// Sends an authenticated JSON PATCH request and returns the response.
+  Future<http.Response> patch(
+    String path, {
+    required String token,
+    Object? body,
+  }) {
+    return _request(
+      () => _client.patch(
+        _uri(path),
+        headers: _headers(token, hasBody: body != null),
+        body: body == null ? null : jsonEncode(body),
+      ),
+    );
+  }
+
+  /// Sends an authenticated DELETE request and returns the response.
+  Future<http.Response> delete(
+    String path, {
+    required String token,
+    Object? body,
+  }) {
+    return _request(
+      () => _client.delete(
+        _uri(path),
+        headers: _headers(token, hasBody: body != null),
+        body: body == null ? null : jsonEncode(body),
+      ),
+    );
+  }
+
+  Map<String, String> _headers(String token, {bool hasBody = false}) => {
+    'Accept': 'application/json',
+    'Authorization': 'Token $token',
+    if (hasBody) 'Content-Type': 'application/json',
+  };
+
+  Future<http.Response> _request(
+    Future<http.Response> Function() send,
+  ) async {
+    try {
+      final response = await send().timeout(const Duration(seconds: 15));
+      _ensureSuccess(response);
+      return response;
+    } on TimeoutException {
+      throw NetworkException('The request timed out');
+    } on http.ClientException catch (error) {
+      throw NetworkException('Connection failed: ${error.message}');
+    }
   }
 
   Future<dynamic> requestJson(
@@ -79,115 +187,67 @@ class ApiClient {
     required String token,
     Map<String, Object>? body,
   }) async {
-    final request = http.Request(method, _uri(path));
-
-    request.headers.addAll({
-      'Authorization': 'Token $token',
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    });
-
-    if (body != null) {
-      request.body = jsonEncode(body);
+    late final http.Response response;
+    switch (method.toUpperCase()) {
+      case 'GET':
+        response = await get(path, token: token);
+        break;
+      case 'POST':
+        response = await post(path, token: token, body: body);
+        break;
+      case 'PUT':
+        response = await put(path, token: token, body: body);
+        break;
+      case 'PATCH':
+        response = await patch(path, token: token, body: body);
+        break;
+      case 'DELETE':
+        response = await delete(path, token: token, body: body);
+        break;
+      default:
+        throw ArgumentError.value(method, 'method', 'Unsupported HTTP method');
     }
 
-    final response = await http.Response.fromStream(
-      await _client.send(request),
-    );
-
-    _ensureSuccess(response);
-
-    if (response.body.isEmpty) {
-      return null;
-    }
-
+    if (response.body.isEmpty) return null;
     return jsonDecode(response.body);
-  }
-
-  void _ensureSuccess(http.Response response) {
-    if (response.statusCode >= 200 && response.statusCode < 300) {
-      return;
-    }
-    throw ApiException(response.statusCode, response.body);
   }
 
   Future<List<RecipeSummary>> searchRecipes(
     RecipeSearchQuery query, {
     required String token,
   }) async {
-    final uri = Uri.parse('$baseUrl/api/recipes/')
+    final uri = _uri('/api/recipes/')
         .replace(queryParameters: query.toQueryParameters());
-    try {
-      final response = await _client.get(
-        uri,
-        headers: {'Authorization': 'Token $token'},
-      );
-      _ensureSuccess(response);
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      return (data['recipes'] as List)
-          .map((e) => RecipeSummary.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on SocketException {
-      // No internet, DNS failure, server unreachable
-      throw NetworkException('No internet connection');
-    } on TimeoutException {
-      throw NetworkException('The request timed out');
-    } on http.ClientException catch (e) {
-      // Thrown by the http package (always on web, sometimes on mobile)
-      throw NetworkException('Connection failed: ${e.message}');
-    } on HandshakeException {
-      // SSL/TLS problems
-      throw NetworkException('Secure connection failed');
-    }
+    final response = await _request(
+      () => _client.get(uri, headers: _headers(token)),
+    );
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return (data['recipes'] as List<dynamic>)
+        .map((item) => RecipeSummary.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   Future<RecipeDetail> fetchRecipeDetail(int id, {String? token}) async {
-    try {
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/recipes/$id/'),
-        headers: {if (token != null) 'Authorization': 'Token $token'},
-      );
-      _ensureSuccess(response);
-      return RecipeDetail.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
-    } on SocketException {
-      // No internet, DNS failure, server unreachable
-      throw NetworkException('No internet connection');
-    } on TimeoutException {
-      throw NetworkException('The request timed out');
-    } on http.ClientException catch (e) {
-      // Thrown by the http package (always on web, sometimes on mobile)
-      throw NetworkException('Connection failed: ${e.message}');
-    } on HandshakeException {
-      // SSL/TLS problems
-      throw NetworkException('Secure connection failed');
-    }
+    final response = await _request(
+      () => _client.get(
+        _uri('/api/recipes/$id/'),
+        headers: {
+          'Accept': 'application/json',
+          if (token != null) 'Authorization': 'Token $token',
+        },
+      ),
+    );
+    return RecipeDetail.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   Future<List<SuspiciousLog>> fetchLogs({required String token}) async {
-    try {
-      final response = await _client.get(
-        Uri.parse('$baseUrl/api/logs/'),
-        headers: {'Authorization': 'Token $token'},
-      );
-      _ensureSuccess(response);
-      final data = jsonDecode(response.body) as List;
-      return data
-          .map((e) => SuspiciousLog.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on SocketException {
-      // No internet, DNS failure, server unreachable
-      throw NetworkException('No internet connection');
-    } on TimeoutException {
-      throw NetworkException('The request timed out');
-    } on http.ClientException catch (e) {
-      // Thrown by the http package (always on web, sometimes on mobile)
-      throw NetworkException('Connection failed: ${e.message}');
-    } on HandshakeException {
-      // SSL/TLS problems
-      throw NetworkException('Secure connection failed');
-    }
+    final response = await get('/api/logs/', token: token);
+    final data = jsonDecode(response.body) as List<dynamic>;
+    return data
+        .map((item) => SuspiciousLog.fromJson(item as Map<String, dynamic>))
+        .toList();
   }
 
   Future<SuspiciousLog> review(
@@ -196,30 +256,18 @@ class ApiClient {
     required String token,
   }) async {
     assert(status != LogStatus.waiting, 'A review must clear or flag.');
-    try {
-      final response = await _client.post(
-        Uri.parse('$baseUrl/api/logs/$id/review/'),
-        headers: {
-          'Authorization': 'Token $token',
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({'status': status.name}),
-      );
-      _ensureSuccess(response);
-      return SuspiciousLog.fromJson(
-        jsonDecode(response.body) as Map<String, dynamic>,
-      );
-    } on SocketException {
-      // No internet, DNS failure, server unreachable
-      throw NetworkException('No internet connection');
-    } on TimeoutException {
-      throw NetworkException('The request timed out');
-    } on http.ClientException catch (e) {
-      // Thrown by the http package (always on web, sometimes on mobile)
-      throw NetworkException('Connection failed: ${e.message}');
-    } on HandshakeException {
-      // SSL/TLS problems
-      throw NetworkException('Secure connection failed');
-    }
+    final response = await post(
+      '/api/logs/$id/review/',
+      token: token,
+      body: {'status': status.name},
+    );
+    return SuspiciousLog.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  void _ensureSuccess(http.Response response) {
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+    throw ApiException(response.statusCode, response.body);
   }
 }

@@ -108,7 +108,6 @@ class _AppScaffoldState extends State<AppScaffold> {
               : Center(child: Text('Halaman ${_pages[_selectedIndex]}')),
         ),
       ),
-
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: AppColors.primary1,
