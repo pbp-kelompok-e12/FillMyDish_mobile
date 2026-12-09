@@ -11,6 +11,7 @@ class RecipeNutrient {
   final String name;
   final double amount;
   final String unit;
+  
 
   factory RecipeNutrient.fromJson(Map<String, dynamic> json) {
     return RecipeNutrient(
@@ -62,6 +63,7 @@ class RecipeDetail {
     this.nutrients = const [],
     this.steps = const [],
     this.alreadySaved = false,
+    this.savedRecipeId,
   });
 
   final int id;
@@ -73,6 +75,7 @@ class RecipeDetail {
   final String source;
   final List<RecipeNutrient> nutrients;
   final List<RecipeStep> steps;
+  final int? savedRecipeId;
 
   /// Whether the logged-in user already saved this recipe. Always false for
   /// requests sent without a token.
@@ -96,6 +99,7 @@ class RecipeDetail {
       nutrients: parseList(json['nutrients'], RecipeNutrient.fromJson),
       steps: parseList(json['steps'], RecipeStep.fromJson),
       alreadySaved: (json['already_saved'] as bool?) ?? false,
+      savedRecipeId: json['saved_recipe_id'] as int?,
     );
   }
 

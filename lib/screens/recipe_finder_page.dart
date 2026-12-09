@@ -83,7 +83,12 @@ class _FieldGroup {
 /// Find Recipe screen. Embedded in AppScaffold, so it has no Scaffold or
 /// AppBar of its own.
 class InputPage extends StatefulWidget {
-  const InputPage({super.key});
+  const InputPage({
+    super.key,
+    this.onViewSaved,
+  });
+
+  final VoidCallback? onViewSaved;
 
 
   @override
@@ -196,9 +201,15 @@ class _InputPageState extends State<InputPage> {
     //
     // Then delete the `onSearch` parameter and its doc comment above, since
     // nothing needs to be passed in any more. (Add the import for the loader.)
-    Navigator.of(context).push(MaterialPageRoute(
-         builder: (_) => ResultsLoader(query: query),
-       ));
+    final viewSaved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ResultsLoader(query: query),
+      ),
+    );
+
+    if (viewSaved == true && mounted) {
+      widget.onViewSaved?.call();
+    }
   }
   
 

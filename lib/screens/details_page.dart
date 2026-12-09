@@ -8,15 +8,12 @@ class _DetailColors {
   static const Color card = Color(0xBF495E57); // rgba(73, 94, 87, 0.75)
   static const Color text = Color(0xFFF1F5F4);
   static const Color name = Color(0xFFF8F9FA);
-  static const Color buttonText = Color(0xFF45474B);
-  static const Color savedButton = Color(0xFFF5F7F8);
   static const Color sourceButton = Color(0xCC720000); // rgba(114, 0, 0, 0.8)
   static const Color statusText = Color(0xFF3D3200);
 }
 
 /// Width of the number column in the steps list.
 const double _listIndent = 28;
-
 
 class RecipeDetailPage extends StatelessWidget {
   const RecipeDetailPage({
@@ -30,6 +27,7 @@ class RecipeDetailPage extends StatelessWidget {
     this.onViewSaved,
     this.onLogin,
     this.onOpenSource,
+    this.onBack,
   });
 
   final RecipeDetail? recipe;
@@ -43,6 +41,7 @@ class RecipeDetailPage extends StatelessWidget {
   final VoidCallback? onSave;
   final VoidCallback? onViewSaved;
   final VoidCallback? onLogin;
+  final VoidCallback? onBack;
 
   /// Opens the recipe's source website. Needs a package such as url_launcher;
   /// the Source button does nothing when this is null.
@@ -50,28 +49,57 @@ class RecipeDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // Same header as AppScaffold; the back arrow is added automatically.
-      appBar: AppBar(
-        backgroundColor: AppColors.primary2,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: false,
-        toolbarHeight: 80,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'FillMyDish',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+    final header = AppBar(
+      backgroundColor: AppColors.primary2,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
+      toolbarHeight: 80,
+      primary: onBack == null,
+      leading: onBack == null
+          ? null
+          : IconButton(
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back),
+              tooltip: 'Back',
             ),
-            Text(
-              'Details',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-          ],
-        ),
+      title: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'FillMyDish',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+          ),
+          Text(
+            'Details',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+        ],
       ),
+    );
+
+    // Saved Recipe is embedded in AppScaffold to keep its bottom navbar.
+    if (onBack != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 80, child: header),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: _buildContent(context),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return Scaffold(
+      appBar: header,
       body: SafeArea(
         child: Container(
           width: double.infinity,
@@ -144,7 +172,10 @@ class RecipeDetailPage extends StatelessWidget {
                   errorBuilder: (context, error, stackTrace) {
                     debugPrint('Could not load image ${r.image}: $error');
                     return const Center(
-                      child: Icon(Icons.broken_image_outlined, color: Color(0xFF71817B)),
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: Color(0xFF71817B),
+                      ),
                     );
                   },
                 ),
@@ -155,12 +186,16 @@ class RecipeDetailPage extends StatelessWidget {
     final title = Text(
       r.title,
       style: TextStyle(
-        fontSize: wide ? 44 : (screenWidth * 0.07).clamp(28.0, 42.0).toDouble(),
+        fontSize: wide
+            ? 44
+            : (screenWidth * 0.07).clamp(28.0, 42.0).toDouble(),
         fontWeight: FontWeight.w800,
         height: 1.2,
         color: _DetailColors.name,
       ),
     );
+
+    final saveActions = _saveButton(r);
 
     final desc = Text(
       description,
@@ -220,8 +255,7 @@ class RecipeDetailPage extends StatelessWidget {
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: _DetailColors.text),
         child: wide
-            // Two columns: image, steps and source on the left; name, save
-            // button, description and nutrition on the right.
+            // Keep the save action directly below the image on every layout.
             ? Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -231,6 +265,8 @@ class RecipeDetailPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         image,
+                        const SizedBox(height: 16),
+                        saveActions,
                         if (hasSteps) ...[const SizedBox(height: 34), steps],
                         if (hasSource) ...[const SizedBox(height: 24), source],
                       ],
@@ -244,8 +280,6 @@ class RecipeDetailPage extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           title,
-                          const SizedBox(height: 18),
-                          _saveButton(r),
                           if (description.isNotEmpty) ...[
                             const SizedBox(height: 22),
                             desc,
@@ -267,8 +301,8 @@ class RecipeDetailPage extends StatelessWidget {
                   title,
                   const SizedBox(height: 20),
                   image,
-                  const SizedBox(height: 20),
-                  _saveButton(r),
+                  const SizedBox(height: 16),
+                  saveActions,
                   if (description.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     desc,
@@ -283,35 +317,28 @@ class RecipeDetailPage extends StatelessWidget {
   }
 
   Widget _saveButton(RecipeDetail r) {
-    late final String label;
-    late final VoidCallback? onPressed;
-    var background = AppColors.secondary;
-
-    if (!isLoggedIn) {
-      label = 'Login to Save Recipe';
-      onPressed = onLogin;
-    } else if (r.alreadySaved) {
-      label = 'View Saved Recipes';
-      onPressed = onViewSaved;
-      background = _DetailColors.savedButton;
-    } else {
-      label = 'Save Recipe';
-      onPressed = saving ? null : onSave;
-    }
+    final saved = isLoggedIn && r.alreadySaved;
+    final label = !isLoggedIn
+        ? 'Login to Save Recipe'
+        : saved
+            ? 'View Saved Recipes'
+            : 'Save Recipe';
 
     return Align(
       alignment: Alignment.centerLeft,
       child: _pillButton(
         label: label,
-        background: background,
-        foreground: _DetailColors.buttonText,
-        onPressed: onPressed,
-        busy: saving && isLoggedIn && !r.alreadySaved,
+        background: saved ? const Color(0xFFF5F7F8) : AppColors.secondary,
+        foreground: const Color(0xFF45474B),
+        onPressed: saving
+            ? null
+            : (!isLoggedIn ? onLogin : (saved ? onViewSaved : onSave)),
+        busy: saving,
       ),
     );
   }
 
-  /// The rounded button style shared by Save, View Saved and Source.
+  /// Shared rounded button style for Save, View Saved and Source.
   Widget _pillButton({
     required String label,
     required Color background,
@@ -344,6 +371,43 @@ class RecipeDetailPage extends StatelessWidget {
           : Text(label),
     );
   }
+}
+
+/// Confirmation for deleting a recipe from the Saved Recipe list.
+Future<bool> confirmDeleteRecipe(BuildContext context, String recipeName) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: AppColors.primary1,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text(
+        'Delete Recipe?',
+        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      ),
+      content: Text(
+        'Remove $recipeName from saved recipes?',
+        style: const TextStyle(color: Colors.white),
+      ),
+      actions: [
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: Colors.white),
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: AppColors.primary1,
+            elevation: 0,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
 }
 
 /// The numbered "Steps:" list. Each step can list the ingredients it uses

@@ -1,51 +1,110 @@
-import 'package:fillmydish_mobile/models/recipe_detail.dart';
-import 'package:fillmydish_mobile/widgets/auth_guard.dart';
 import 'package:flutter/material.dart';
-import 'package:fillmydish_mobile/services/api_client.dart';
-import 'package:fillmydish_mobile/services/auth_state.dart';
-import 'package:fillmydish_mobile/screens/details_page.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/recipe_detail.dart';
+import '../services/api_client.dart';
+import '../services/auth_state.dart';
+import '../services/saved_recipe_service.dart';
+import '../widgets/auth_guard.dart';
+import 'details_page.dart';
+
 class RecipeDetailLoader extends StatefulWidget {
-  const RecipeDetailLoader({super.key, required this.recipeId});
+  const RecipeDetailLoader({
+    super.key,
+    required this.recipeId,
+  });
+
   final int recipeId;
-  
+
   @override
-  State<RecipeDetailLoader> createState() => _RecipeDetailLoaderState();
+  State<RecipeDetailLoader> createState() =>
+      _RecipeDetailLoaderState();
 }
 
-class _RecipeDetailLoaderState extends State<RecipeDetailLoader> {
+class _RecipeDetailLoaderState
+    extends State<RecipeDetailLoader> {
   bool _loading = true;
+  bool _saving = false;
+
   String? _error;
   RecipeDetail? _recipe;
+
   @override
   void initState() {
     super.initState();
-    _load(); // start the request as soon as the screen opens
+    _load();
   }
 
+  // Mengambil detail resep dari backend
   Future<void> _load() async {
     final api = context.read<ApiClient>();
     final token = context.read<AuthState>().token;
-    // TODO for saving
-    // setState(() {
-    //   _error = null;
-    //   if (showSpinner) _loading = true;
-    // });
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
     try {
-      final recipe = await api.fetchRecipeDetail(widget.recipeId, token: token);
-      if (mounted) setState(() => _recipe = recipe);
+      final recipe = await api.fetchRecipeDetail(
+        widget.recipeId,
+        token: token,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _recipe = recipe;
+      });
     } on ApiException catch (e) {
-      if (mounted) {
-        setState(() => _error = e.statusCode == 404
-            ? 'Could not find recipe with id ${widget.recipeId}.'
-            : 'Fetch details failed (${e.statusCode}).');
-      }
-    } on NetworkException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.statusCode == 404
+            ? 'Recipe not found.'
+            : 'Fetch details failed (${e.statusCode}).';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.toString();
+      });
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  // Menyimpan resep ke Saved Recipe.
+  Future<void> _save() async {
+    final recipe = _recipe;
+    final auth = context.read<AuthState>();
+    if (_saving || recipe == null || recipe.alreadySaved || !auth.isLoggedIn) {
+      return;
+    }
+
+    setState(() => _saving = true);
+
+    try {
+      await SavedRecipeService(auth).saveFromFinder(recipe.id);
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Recipe saved successfully!')),
+      );
+      await _load();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(SavedRecipeService.errorMessage(error))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -55,20 +114,24 @@ class _RecipeDetailLoaderState extends State<RecipeDetailLoader> {
       recipe: _recipe,
       error: _error,
       loading: _loading,
+      saving: _saving,
       isLoggedIn: context.watch<AuthState>().isLoggedIn,
-      // TODO
-      //saving: _saving,
-      //onSave: _save,
+
+      onSave: _save,
+      onViewSaved: () => Navigator.of(context).pop(true),
+
       onLogin: () async {
         final ok = await ensureLoggedIn(context);
-        if (ok && mounted) _load();
+
+        if (ok && mounted) {
+          _load();
+        }
       },
-      onViewSaved: () {
-        // pop back to AppScaffold and select the Saved tab
-      },
-      onOpenSource: (url) =>
-          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-          
+
+      onOpenSource: (url) => launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      ),
     );
   }
 }

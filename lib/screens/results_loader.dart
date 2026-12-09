@@ -48,11 +48,19 @@ class _ResultsLoaderState extends State<ResultsLoader> {
       recipes: _recipes,
       error: _error,
       loading: _loading,
-      onRecipeTap: (recipe) => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => RecipeDetailLoader(recipeId: recipe.id),
-        ),
-      ),
+      onRecipeTap: (recipe) async {
+        final viewSaved = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (_) => RecipeDetailLoader(
+              recipeId: recipe.id,
+            ),
+          ),
+        );
+
+        if (viewSaved == true && context.mounted) {
+          Navigator.of(context).pop(true);
+        }
+      },
     );
   }
 }
