@@ -6,6 +6,7 @@ import '../widgets/saved_recipe_card.dart';
 import '../theme/app_colors.dart';
 import 'details_page.dart';
 import '../models/recipe_detail.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/auth_state.dart';
@@ -213,7 +214,8 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
         summary: sourceDetail?.summary ?? selectedRecipe.description,
         source: sourceDetail?.source ?? '',
         nutrients: sourceDetail?.nutrients ?? const [],
-        steps: sourceDetail?.steps ??
+        steps:
+            sourceDetail?.steps ??
             selectedRecipe.steps.map(RecipeStep.fromJson).toList(),
         alreadySaved: true,
         savedRecipeId: selectedRecipe.id,
@@ -227,10 +229,8 @@ class _SavedRecipePageState extends State<SavedRecipePage> {
         onBack: _closeDetail,
         onViewSaved: _closeDetail,
 
-        onOpenSource: (url) => launchUrl(
-          Uri.parse(url),
-          mode: LaunchMode.externalApplication,
-        ),
+        onOpenSource: (url) =>
+            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
       );
     }
 

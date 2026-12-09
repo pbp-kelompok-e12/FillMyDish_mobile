@@ -84,10 +84,7 @@ class _FieldGroup {
 /// Find Recipe screen. Embedded in AppScaffold, so it has no Scaffold or
 /// AppBar of its own.
 class InputPage extends StatefulWidget {
-  const InputPage({
-    super.key,
-    this.onViewSaved,
-  });
+  const InputPage({super.key, this.onViewSaved});
 
   final VoidCallback? onViewSaved;
 
@@ -190,9 +187,7 @@ class _InputPageState extends State<InputPage> {
     );
 
     final viewSaved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => ResultsLoader(query: query),
-      ),
+      MaterialPageRoute<bool>(builder: (_) => ResultsLoader(query: query)),
     );
 
     if (viewSaved == true && mounted) {

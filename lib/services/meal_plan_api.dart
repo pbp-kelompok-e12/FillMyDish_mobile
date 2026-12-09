@@ -20,10 +20,7 @@ class MealPlanApi {
   }
 
   Future<MealPlan> getMealPlan(int id, {required String token}) async {
-    final response = await _client.get(
-      '$_collectionPath$id/',
-      token: token,
-    );
+    final response = await _client.get('$_collectionPath$id/', token: token);
     return MealPlan.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
   }
 

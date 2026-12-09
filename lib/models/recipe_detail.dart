@@ -11,7 +11,6 @@ class RecipeNutrient {
   final String name;
   final double amount;
   final String unit;
-  
 
   factory RecipeNutrient.fromJson(Map<String, dynamic> json) {
     return RecipeNutrient(

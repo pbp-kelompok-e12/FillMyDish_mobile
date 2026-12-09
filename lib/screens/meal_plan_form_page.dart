@@ -103,9 +103,8 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
           : error is NetworkException
           ? error.message
           : 'Could not save this meal plan.';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
       setState(() => _isSaving = false);
     }
   }
@@ -128,9 +127,9 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
               Text(
                 'Your Meal Plan',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      color: const Color(0xFF8A2C25),
-                      fontWeight: FontWeight.w900,
-                    ),
+                  color: const Color(0xFF8A2C25),
+                  fontWeight: FontWeight.w900,
+                ),
               ),
               const SizedBox(height: 18),
               Container(
@@ -149,9 +148,9 @@ class _MealPlanFormPageState extends State<MealPlanFormPage> {
                         'Plan Title and Description',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 20),
                       const Text(

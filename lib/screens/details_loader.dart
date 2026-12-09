@@ -10,20 +10,15 @@ import '../widgets/auth_guard.dart';
 import 'details_page.dart';
 
 class RecipeDetailLoader extends StatefulWidget {
-  const RecipeDetailLoader({
-    super.key,
-    required this.recipeId,
-  });
+  const RecipeDetailLoader({super.key, required this.recipeId});
 
   final int recipeId;
 
   @override
-  State<RecipeDetailLoader> createState() =>
-      _RecipeDetailLoaderState();
+  State<RecipeDetailLoader> createState() => _RecipeDetailLoaderState();
 }
 
-class _RecipeDetailLoaderState
-    extends State<RecipeDetailLoader> {
+class _RecipeDetailLoaderState extends State<RecipeDetailLoader> {
   bool _loading = true;
   bool _saving = false;
 
@@ -47,10 +42,7 @@ class _RecipeDetailLoaderState
     });
 
     try {
-      final recipe = await api.fetchRecipeDetail(
-        widget.recipeId,
-        token: token,
-      );
+      final recipe = await api.fetchRecipeDetail(widget.recipeId, token: token);
 
       if (!mounted) return;
 

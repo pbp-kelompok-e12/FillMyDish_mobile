@@ -125,9 +125,8 @@ class _MealPlanPageState extends State<MealPlanPage> {
     } catch (error) {
       if (!mounted) return;
       setState(() => _deletingPlanIds.remove(id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_errorText(error))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_errorText(error))));
     }
   }
 
@@ -140,10 +139,8 @@ class _MealPlanPageState extends State<MealPlanPage> {
   void _openPlan(MealPlan plan) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => MealPlanDetailPage(
-          plan: plan,
-          onPlanUpdated: _updatePlan,
-        ),
+        builder: (_) =>
+            MealPlanDetailPage(plan: plan, onPlanUpdated: _updatePlan),
       ),
     );
   }
@@ -164,9 +161,9 @@ class _MealPlanPageState extends State<MealPlanPage> {
           Text(
             'Your Meal Plan',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: const Color(0xFF8A2C25),
-                  fontWeight: FontWeight.w900,
-                ),
+              color: const Color(0xFF8A2C25),
+              fontWeight: FontWeight.w900,
+            ),
           ),
           const SizedBox(height: 12),
           Align(
@@ -218,10 +215,8 @@ class _MealPlanPageState extends State<MealPlanPage> {
         child: Text(
           'No Meal Plan yet. Click "Make a New One" to create one.',
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-              ),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
         ),
       ),
     );

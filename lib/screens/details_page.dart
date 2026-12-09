@@ -186,9 +186,7 @@ class RecipeDetailPage extends StatelessWidget {
     final title = Text(
       r.title,
       style: TextStyle(
-        fontSize: wide
-            ? 44
-            : (screenWidth * 0.07).clamp(28.0, 42.0).toDouble(),
+        fontSize: wide ? 44 : (screenWidth * 0.07).clamp(28.0, 42.0).toDouble(),
         fontWeight: FontWeight.w800,
         height: 1.2,
         color: _DetailColors.name,
@@ -321,8 +319,8 @@ class RecipeDetailPage extends StatelessWidget {
     final label = !isLoggedIn
         ? 'Login to Save Recipe'
         : saved
-            ? 'View Saved Recipes'
-            : 'Save Recipe';
+        ? 'View Saved Recipes'
+        : 'Save Recipe';
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -374,7 +372,10 @@ class RecipeDetailPage extends StatelessWidget {
 }
 
 /// Confirmation for deleting a recipe from the Saved Recipe list.
-Future<bool> confirmDeleteRecipe(BuildContext context, String recipeName) async {
+Future<bool> confirmDeleteRecipe(
+  BuildContext context,
+  String recipeName,
+) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(

@@ -56,8 +56,8 @@ class SavedRecipe {
           .whereType<Map<String, dynamic>>()
           .toList(),
       detail: json['detail'] is Map<String, dynamic>
-      ? RecipeDetail.fromJson(json['detail'])
-      : null,
+          ? RecipeDetail.fromJson(json['detail'])
+          : null,
     );
   }
 }

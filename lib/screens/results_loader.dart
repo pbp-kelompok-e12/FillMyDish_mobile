@@ -51,9 +51,7 @@ class _ResultsLoaderState extends State<ResultsLoader> {
       onRecipeTap: (recipe) async {
         final viewSaved = await Navigator.of(context).push<bool>(
           MaterialPageRoute<bool>(
-            builder: (_) => RecipeDetailLoader(
-              recipeId: recipe.id,
-            ),
+            builder: (_) => RecipeDetailLoader(recipeId: recipe.id),
           ),
         );
 

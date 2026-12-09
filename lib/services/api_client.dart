@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:fillmydish_mobile/config.dart';
 import 'package:fillmydish_mobile/models/login_result.dart';
 import 'package:fillmydish_mobile/models/recipe_detail.dart';
@@ -169,9 +170,7 @@ class ApiClient {
     if (hasBody) 'Content-Type': 'application/json',
   };
 
-  Future<http.Response> _request(
-    Future<http.Response> Function() send,
-  ) async {
+  Future<http.Response> _request(Future<http.Response> Function() send) async {
     try {
       final response = await send().timeout(const Duration(seconds: 15));
       _ensureSuccess(response);

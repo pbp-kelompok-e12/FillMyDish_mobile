@@ -53,9 +53,8 @@ class _MealPlanRecipeSelectionPageState
       _errorMessage = null;
     });
     try {
-      final recipes = await SavedRecipeService(
-        context.read<AuthState>(),
-      ).list();
+      final recipes = await SavedRecipeService(context.read<AuthState>())
+          .list();
       if (!mounted) return;
       setState(() {
         _recipes = recipes;

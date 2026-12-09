@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
+
 import '../models/saved_recipe.dart';
 import '../theme/app_colors.dart';
 
 class EditSavedRecipePage extends StatefulWidget {
   final SavedRecipe recipe;
 
-  const EditSavedRecipePage({
-    super.key,
-    required this.recipe,
-  });
+  const EditSavedRecipePage({super.key, required this.recipe});
 
   @override
-  State<EditSavedRecipePage> createState() =>
-      _EditSavedRecipePageState();
+  State<EditSavedRecipePage> createState() => _EditSavedRecipePageState();
 }
 
-class _EditSavedRecipePageState
-    extends State<EditSavedRecipePage> {
+class _EditSavedRecipePageState extends State<EditSavedRecipePage> {
   late String _mealCategory;
 
   final List<String> _categories = [
@@ -35,9 +31,7 @@ class _EditSavedRecipePageState
   }
 
   void _saveChanges() {
-    final updatedRecipe = widget.recipe.copyWith(
-      mealCategory: _mealCategory,
-    );
+    final updatedRecipe = widget.recipe.copyWith(mealCategory: _mealCategory);
 
     Navigator.pop(context, updatedRecipe);
   }
@@ -49,9 +43,7 @@ class _EditSavedRecipePageState
 
       title: const Text(
         'Edit Saved Recipe',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-        ),
+        style: TextStyle(fontWeight: FontWeight.bold),
       ),
 
       content: SingleChildScrollView(
@@ -61,10 +53,7 @@ class _EditSavedRecipePageState
           children: [
             Text(
               widget.recipe.name,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -73,12 +62,9 @@ class _EditSavedRecipePageState
 
             const SizedBox(height: 16),
 
-
             const Text(
               'Meal Category',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontWeight: FontWeight.bold),
             ),
 
             const SizedBox(height: 8),
@@ -108,10 +94,7 @@ class _EditSavedRecipePageState
           child: const Text('Cancel'),
         ),
 
-        ElevatedButton(
-          onPressed: _saveChanges,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _saveChanges, child: const Text('Save')),
       ],
     );
   }

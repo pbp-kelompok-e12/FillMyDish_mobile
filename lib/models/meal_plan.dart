@@ -33,11 +33,7 @@ class MealPlan {
 
 @JsonSerializable(fieldRename: FieldRename.snake, explicitToJson: true)
 class MealPlanItem {
-  const MealPlanItem({
-    this.id,
-    required this.order,
-    required this.recipe,
-  });
+  const MealPlanItem({this.id, required this.order, required this.recipe});
 
   @JsonKey(includeToJson: false)
   final int? id;
