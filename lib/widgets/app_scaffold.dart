@@ -25,12 +25,12 @@ class _AppScaffoldState extends State<AppScaffold> {
     'Saved Recipe',
     'Meal Plan',
     'Review',
-    'Logs',
     'Profile',
+    'Logs'
   ];
 
   int _selectedIndex = 0;
-  static const _protectedPages = {1, 2, 3, 4, 5};
+  static const _protectedPages = {1, 2, 3, 5, 6};
 
   Future<void> _openPage(int index) async {
     if (_protectedPages.contains(index)) {
@@ -99,9 +99,9 @@ class _AppScaffoldState extends State<AppScaffold> {
               : _selectedIndex == 4
               ? const ReviewPage()
               : _selectedIndex == 5
-              ? const LogsPage()
-              : _selectedIndex == 6
               ? const ProfilePage()
+              : _selectedIndex == 6
+              ? const LogsPage()
               : Center(child: Text('Halaman ${_pages[_selectedIndex]}')),
         ),
       ),
@@ -140,14 +140,14 @@ class _AppScaffoldState extends State<AppScaffold> {
             icon: Icon(Icons.rate_review_outlined),
             label: 'Review',
           ),
-          if(context.read<AuthState>().isModerator)
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              label: 'Logs',
-            ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             label: 'Profile',
+          ),
+          if(context.read<AuthState>().isModerator)
+            BottomNavigationBarItem(
+              icon: Icon(Icons.article),
+              label: 'Logs',
           ),
         ],
       ),
