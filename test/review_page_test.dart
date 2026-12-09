@@ -36,8 +36,8 @@ void main() {
     final api = ApiClient(
       client: MockClient(
         (_) async => http.Response(
-          '[{"id":1,"author":"Rona","message":"My review","rating":4,'
-          '"created_at":"2026-12-07T10:00:00Z","is_owner":true},'
+          '[{"id":3,"author":"Rona","message":"My review","rating":4,'
+          '"created_at":"2026-12-06T10:00:00Z","is_owner":true},'
           '{"id":2,"author":"Naira","message":"Another review","rating":5,'
           '"created_at":"2026-12-07T10:00:00Z","is_owner":false}]',
           200,
@@ -55,6 +55,15 @@ void main() {
     );
 
     await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oldest').last);
+    await tester.pumpAndSettle();
+    expect(
+      reviewPosition('My review'),
+      lessThan(reviewPosition('Another review')),
+    );
+
+    await tester.tap(find.text('Oldest'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lowest rated').last);
     await tester.pumpAndSettle();
