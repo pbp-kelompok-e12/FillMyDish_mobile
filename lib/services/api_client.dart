@@ -39,17 +39,57 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
-  Future<LoginResult> obtainToken(String username, String password) async {
-    final response = await _request(
-      () => _client.post(
-        _uri('/api/auth/token/'),
-        headers: {'Accept': 'application/json'},
-        body: {'username': username, 'password': password},
-      ),
-    );
-    return LoginResult.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+  Future<LoginResult> obtainToken(String username, String password) {
+    return _postForLoginResult('/api/auth/token/', {
+      'username': username,
+      'password': password,
+    });
+  }
+
+  Future<LoginResult> register({
+    required String username,
+    required String email,
+    required String fullName,
+    required String password,
+    required String passwordConfirmation,
+  }) {
+    return _postForLoginResult('/api/auth/register/', {
+      'username': username,
+      'email': email,
+      'full_name': fullName,
+      'password1': password,
+      'password2': passwordConfirmation,
+    });
+  }
+
+  Future<LoginResult> googleLogin(String idToken) {
+    return _postForLoginResult('/api/auth/google/', {'id_token': idToken});
+  }
+
+  Future<LoginResult> _postForLoginResult(
+    String path,
+    Map<String, String> body,
+  ) async {
+    try {
+      final response = await _client
+          .post(_uri(path), body: body)
+          .timeout(const Duration(seconds: 15));
+      _ensureSuccess(response);
+      return LoginResult.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    } on SocketException {
+      // No internet, DNS failure, server unreachable
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw NetworkException('The request timed out');
+    } on http.ClientException catch (e) {
+      // Thrown by the http package (always on web, sometimes on mobile)
+      throw NetworkException('Connection failed: ${e.message}');
+    } on HandshakeException {
+      // SSL/TLS problems
+      throw NetworkException('Secure connection failed');
+    }
   }
 
   Future<void> logout({required String token}) async {
