@@ -1,6 +1,8 @@
+import 'package:fillmydish_mobile/screens/logs_page.dart';
+import 'package:fillmydish_mobile/services/auth_state.dart';
 import 'package:fillmydish_mobile/widgets/auth_guard.dart';
 import 'package:flutter/material.dart';
-
+import 'package:provider/provider.dart';
 import '../screens/home_page.dart';
 import '../screens/saved_recipe_page.dart';
 import '../screens/meal_plan_page.dart';
@@ -23,11 +25,12 @@ class _AppScaffoldState extends State<AppScaffold> {
     'Saved Recipe',
     'Meal Plan',
     'Review',
+    'Logs',
     'Profile',
   ];
 
   int _selectedIndex = 0;
-  static const _protectedPages = {1, 2, 3, 4};
+  static const _protectedPages = {1, 2, 3, 4, 5};
 
   Future<void> _openPage(int index) async {
     if (_protectedPages.contains(index)) {
@@ -96,6 +99,8 @@ class _AppScaffoldState extends State<AppScaffold> {
               : _selectedIndex == 4
               ? const ReviewPage()
               : _selectedIndex == 5
+              ? const LogsPage()
+              : _selectedIndex == 6
               ? const ProfilePage()
               : Center(child: Text('Halaman ${_pages[_selectedIndex]}')),
         ),
@@ -114,7 +119,7 @@ class _AppScaffoldState extends State<AppScaffold> {
         currentIndex: _selectedIndex,
         onTap: _openPage,
 
-        items: const [
+        items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.home_outlined),
             label: 'Home',
@@ -135,6 +140,11 @@ class _AppScaffoldState extends State<AppScaffold> {
             icon: Icon(Icons.rate_review_outlined),
             label: 'Review',
           ),
+          if(context.read<AuthState>().isModerator)
+            BottomNavigationBarItem(
+              icon: Icon(Icons.person_outline),
+              label: 'Logs',
+            ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),
             label: 'Profile',
