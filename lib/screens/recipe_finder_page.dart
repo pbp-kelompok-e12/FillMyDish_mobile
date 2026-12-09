@@ -189,17 +189,6 @@ class _InputPageState extends State<InputPage> {
       tools: tools,
     );
 
-    // TODO(connect 4/8): the search starts here. The user confirmed the
-    // popup and `query` holds the three lists. Replace this whole if/else
-    // with a push to the results flow (see TODO 5/8 in results_page.dart):
-    //
-    //   Navigator.of(context).push(MaterialPageRoute(
-    //     builder: (_) => ResultsLoader(query: query),
-    //   ));
-    //
-    // Then delete the `onSearch` parameter and its doc comment above, since
-    // nothing needs to be passed in any more. (Add the import for the loader.)
-<<<<<<< HEAD
     final viewSaved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ResultsLoader(query: query),
@@ -209,10 +198,6 @@ class _InputPageState extends State<InputPage> {
     if (viewSaved == true && mounted) {
       widget.onViewSaved?.call();
     }
-=======
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => ResultsLoader(query: query)));
->>>>>>> origin/dev
   }
 
   @override
