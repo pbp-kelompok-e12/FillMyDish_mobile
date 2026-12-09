@@ -131,6 +131,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       dateOfBirth: _dateOfBirth,
       bio: _bioController.text.trim(),
       profileImageBytes: _profileImageBytes,
+      profileImageUrl: widget.profile.profileImageUrl,
       connections: _connections
           .where(
             (connection) =>
@@ -301,7 +302,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Widget _buildImagePicker() {
     final imageBytes = _profileImageBytes;
-    final imageProvider = imageBytes == null ? null : MemoryImage(imageBytes);
+    final imageUrl = widget.profile.profileImageUrl;
+    final ImageProvider<Object>? imageProvider = imageBytes != null
+        ? MemoryImage(imageBytes)
+        : imageUrl != null
+        ? NetworkImage(imageUrl)
+        : null;
     final name = _fullNameController.text.trim().isEmpty
         ? _usernameController.text.trim()
         : _fullNameController.text.trim();
